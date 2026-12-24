@@ -1,0 +1,15 @@
+task = "boundaries.toml"
+years = [2022, 2023, 2024, 2025, 2026]
+questions = [
+  "How can a single temporal feature localize both sides of an action of unknown duration?",
+  "Relative boundary modeling and local context for temporal action detection in long untrimmed sequences",
+  "Activity segmentation with uncertain onsets and offsets and heterogeneous durations",
+  "Sound event detection with sparse foreground and overlapping background noise",
+  "Predict occupancy between sparse change points with missing or truncated endpoints",
+  "Identify short activations within a mixture from a low frequency power sensor"
+]
+limit = 120
+per_question = 6
+review_count = 20
+pool = 300
+audit_limit = 16

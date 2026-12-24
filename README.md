@@ -111,6 +111,14 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 
 已有后台训练队列时，可用 `paper2trial ingest` 接收带登记指纹的新结果。整批检查配对、来源和已有记录后再写入。详见[远程结果接收](docs/bridge.md#receiving-an-external-batch)。
 
+### 同一方法能否跨时间段复现
+
+```bash
+paper2trial --lang zh contrast policy.json early late --out reports/repeat
+```
+
+用[跨段对照](docs/contrast.md)固定终点、辅助指标和额外对照。分别看每个时期，最后取持续胜出的任务交集。它会识别只提高展示样本分数、全量预测没有改善的情况。针对时间边界模糊的任务，可复用[跨领域检索配置](profiles/boundary-scout.toml)寻找活动定位、信号分离和事件分割方面的对照。
+
 ## 边界
 
 - 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。

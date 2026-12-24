@@ -194,6 +194,10 @@ def parser():
     c.add_argument("plan", type=Path)
     c.add_argument("records", type=Path)
     output(c)
+    c = cmd("contrast", "Distinguish repeated endpoint gains from proxy improvements")
+    c.add_argument("policy", type=Path)
+    c.add_argument("panels", nargs="+", type=Path)
+    output(c)
     c = cmd("stability", "Test whether cheaper validation ranks agree with a higher budget")
     c.add_argument("policy", type=Path)
     c.add_argument("early", type=Path)
@@ -228,6 +232,13 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "contrast":
+        from .contrast import Contrast, compare, export as write_contrast
+        from .stability import read_pair
+
+        outcome = compare(Contrast(**data(a.policy)), [read_pair(x) for x in a.panels])
+        write_contrast(outcome, a.out, a.lang)
+        return {k: outcome[k] for k in ("decision", "joint_wins", "expected", "reasons")}
     if mode == "stability":
         from .stability import Policy, audit as audit_budget, read_pair, export as write_stability
 

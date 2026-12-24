@@ -1,0 +1,16 @@
+title = "Recover episode boundaries and integrated mass from a sensor stream"
+input = "One signal on a known time grid. An event can begin before or end after the observation window."
+target = "Occupancy, instantaneous contribution and integral of each event, including intervals with no activity"
+unavailable = ["test labels", "target stream at inference", "out-of-window samples", "scene-specific features from cameras or microphones"]
+outcomes = ["all-point MAE", "error while active", "off-state overestimation", "event precision and recall", "integrated absolute error"]
+context = "Find sparse episodes of variable duration in background activity. Transfer only a timing or decision mechanism. Check if a simple contrast filter or a misplaced interval explains the gain."
+anchors = ["temporal action detection", "temporal action localization", "relative boundary modeling", "temporal event localization", "temporal action segmentation", "sound event detection", "time series segmentation", "time series event detection", "appliance event detection"]
+signals = ["boundary", "activity detection", "event detection", "time series", "multiscale temporal", "long sequences", "temporal localization", "untrimmed videos", "sparse events", "sound event", "change point detection", "power signal"]
+penalties = ["spatial temporal", "3d human pose", "point cloud segmentation", "zero shot video", "image segmentation", "localizing objects", "video captioning", "video question answering"]
+block = ["boundary value problem", "boundary layer flow"]
+[methods]
+duration = ["duration modeling", "temporal pyramid", "multi scale", "temporal scales", "temporal context", "feature pyramid", "action duration"]
+boundary = ["boundary modeling", "boundary regression", "boundary prediction", "boundary localization", "start and end", "localization quality", "boundary aware", "temporal boundaries", "segment boundaries", "boundary matching"]
+signals = ["temporal contrast", "context aggregation", "context modeling", "background suppression", "background modeling", "temporal difference", "temporal dynamics", "matching pursuit"]
+uncertainty = ["boundary uncertainty", "noisy labels", "weakly supervised", "ambiguous boundaries", "imprecise annotations", "temporal uncertainty"]
+efficiency = ["real time", "efficient inference", "linear complexity", "lightweight", "single stage"]
