@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS works (
   work TEXT UNIQUE, normalized TEXT, venue TEXT, year INTEGER, title TEXT,
   status TEXT, link TEXT, abstract TEXT, keywords TEXT, doi TEXT, priority INTEGER,
   evidence_count INTEGER, doi_count INTEGER);
+CREATE TABLE IF NOT EXISTS supplements (
+  work TEXT PRIMARY KEY, source TEXT NOT NULL, external TEXT NOT NULL,
+  doi TEXT NOT NULL, digest TEXT NOT NULL, retrieved INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS repos (
   repo TEXT PRIMARY KEY COLLATE NOCASE, checked INTEGER, state TEXT,
   spdx TEXT, revision TEXT, info TEXT);
@@ -40,6 +43,7 @@ CREATE INDEX IF NOT EXISTS source_work ON evidence(work);
 CREATE INDEX IF NOT EXISTS title_lookup ON works(normalized);
 CREATE INDEX IF NOT EXISTS venue_year ON works(venue,year);
 CREATE INDEX IF NOT EXISTS linked ON links(work);
+CREATE INDEX IF NOT EXISTS doi_lookup ON works(doi COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS repo_lookup ON links(repo);
 """
 PRIORITY = {"curated": 50, "openreview": 45, "crossref": 40, "copilot": 35, "dblp": 20}
@@ -85,7 +89,7 @@ def _upsert(db, part, digest, records) -> int:
     return count
 
 
-def materialize(db):
+def materialize(db, overlays=()):
     """Make associations explicit. Preserve conflicting evidence for review."""
     db.execute("DELETE FROM works")
     db.execute("""
@@ -107,7 +111,11 @@ def materialize(db):
         ORDER BY priority DESC, external ASC, part ASC LIMIT 1
       )
     """)
+    from .enrichment import merge
+
+    attached = merge(db, overlays)
     db.execute("INSERT INTO search(search) VALUES('rebuild')")
+    return attached
 
 
 def _import_pwc(db, path: Path) -> dict:
@@ -165,7 +173,13 @@ def build(db, folder: Path, years: set[int], *, catalog=None, additions=(), arch
     catalog = catalog or scope()
     settings = json.dumps([VERSION, sorted(years), catalog], sort_keys=True)
     changes, expected = {}, set()
+    from .enrichment import snapshots
+
+    overlays = list(snapshots(folder))
     before = dict(db.execute("SELECT part,digest FROM inputs"))
+    signature_overlay = hashlib.sha256(
+        json.dumps([info["sha256"] for _, info in overlays], sort_keys=True).encode()
+    ).hexdigest()
     with db:
         for part, path, records in partitions(folder, years, catalog, additions):
             if part in expected:
@@ -180,12 +194,22 @@ def build(db, folder: Path, years: set[int], *, catalog=None, additions=(), arch
                 changes[part] = _upsert(db, part, signature, records)
         if not expected:
             raise ValueError("No usable sources found. Fetch snapshots or provide curated input")
+        if overlays:
+            expected.add("openalex")
+            if before.get("openalex") != signature_overlay:
+                changes["openalex"] = "pending"
         for stale in sorted(before.keys() - expected - {"pwc", "codegraph"}):
             for table in ("inputs", "links", "evidence"):
                 db.execute(f"DELETE FROM {table} WHERE part=?", (stale,))
             changes[stale] = "removed"
         if changes:
-            materialize(db)
+            result = materialize(db, overlays)
+            if overlays:
+                changes["openalex"] = result
+                db.execute(
+                    "INSERT OR REPLACE INTO inputs VALUES(?,?,?,?)",
+                    ("openalex", signature_overlay, result.get("attached", 0), int(time.time())),
+                )
         pwc = folder / "pwc-links-2025.parquet"
         if archive and pwc.exists():
             sha = checksum(pwc)

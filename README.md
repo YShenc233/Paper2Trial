@@ -15,6 +15,8 @@ Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工�
 | 哪些相邻领域有可迁移的机制？ | `candidates/papers.json`，含关键词、语义问题和来源 |
 | 哪些仓库可访问且有可识别的许可证？ | `licensed/papers.html`，附默认分支提交和检查时间 |
 | 哪些证据还缺原文或代码核验？ | `review/evidence.json` 与 `review/decisions.json` |
+| 有哪些可迁移的主题？ | `topics.html` 可检索年度占比、分母和论文样例 |
+| 短训练的排名可信吗？ | `stability.md` 与 `stability.json`，含并列处理和选错代价 |
 | 方法真的更好吗？ | `review.html`、逐对结果和下一步核验建议 |
 
 ## 两分钟跑通
@@ -50,6 +52,19 @@ paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 
 `--years` 两端都计入。日期是可复现的发布示例。更新时选一个[已发布的月度快照](https://dblp.org/xml/release/)，在可变源加 `--refresh`。每次 `index` 都要给出想保留的完整年份范围和全部 `--add` 路径。旧快照仍在本地，索引只采用目录中月份最新的 DBLP 文件。查看 `latest-sync.json` 中的失败项，再看覆盖表。索引条数与主会录用篇数可能不同。
 
+## 复核会议分轨，按需补全摘要
+
+以 KDD 研究轨道为例。先核对 DBLP 目录，再用 DOI 定额查询缺失摘要。下面的 `enrich` 只发出公开来源已记录的 DOI。完成后重建索引和分轨清单，避免沿用旧匹配。使用自定义数据时要重复传入全部 `--add` 参数。
+
+```bash
+paper2trial enrich --years 2022:2026 --venue KDD --limit 500
+paper2trial index --years 2022:2026
+paper2trial kdd --years 2022:2026 --out reports/kdd
+paper2trial --lang zh rank --task profiles/nilm.toml --program reports/kdd/program.json --track research --out reports/kdd-search
+```
+
+`program.md` 按年列出官方名单、去重数量和匹配数量。`rank`、`hybrid`、`topics` 均可按已核验的分轨筛选。其他会议仍需分别核对录用状态和来源覆盖。详见[来源限制](docs/sources.md)。
+
 ## 从任务到 AI 审阅
 
 复制 [任务配置](profiles/nilm.toml)，写明推理输入、目标、不可见信息、近义词、风险词和允许迁移的机制。在 [检索配置](profiles/nilm-scout.toml) 中按独立科学问题列出查询。提供了另一个[传感器任务示例](profiles/sequence.toml)。
@@ -81,7 +96,7 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 ## 边界
 
 - 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。
-- 网络调用只用于显式同步、下载编码器、搜索公开代码或核对仓库。`--github-token-env` 可选读取当前进程的 `GITHUB_TOKEN`。不要把凭据写进配置。
+- 网络调用只用于显式同步、核对会议目录、补公开摘要、下载编码器、搜索公开代码或核对仓库。`--github-token-env` 可选读取当前进程的 `GITHUB_TOKEN`。不要把凭据写进配置。
 - 暂不自动执行论文仓库中的任何文件。人工或 AI 适配器必须说明预测时可见信息、实现差异、许可和负对照。
 - [MIT](LICENSE) 适用于本项目的原创实现。第三方论文、元数据、模型及仓库各自保留原有条款。不要公开本地缓存、私有记录或匿名评审材料。
 

@@ -51,3 +51,21 @@ def test_hybrid_retrieves_unmatched_neighbor(tmp_path, monkeypatch):
         assert r["items"][1]["lane"] == "neighbor"
     finally:
         db.close()
+
+
+def test_topic_view_keeps_unassigned_and_escapes_examples(tmp_path):
+    from paper2trial.views import export_topics
+
+    topic = dict(
+        id=-1,
+        noise=True,
+        documents=2,
+        terms=[],
+        years={"2025": {"count": 2, "denominator": 2, "share": 1.0}},
+        examples=[dict(title="<script>alert(1)</script>", link="javascript:alert(1)")],
+    )
+    result = dict(used=2, with_abstract=0, topics=[topic], noise_count=2, engine="bertopic")
+    export_topics(result, tmp_path, lang="zh")
+    page = (tmp_path / "topics.html").read_text(encoding="utf8")
+    assert "未归类" in page and "100.00%" in page and "2 / 2" in page
+    assert "javascript:" not in page and "<script>alert" not in page and "&lt;script&gt;" in page

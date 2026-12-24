@@ -64,7 +64,12 @@ def parser():
     def task(c, required=True):
         c.add_argument("--task", type=Path, required=required, help="A TOML research contract")
 
+    def tracks(c):
+        c.add_argument("--program", type=Path, help="Restrict to this reconciled program.json")
+        c.add_argument("--track", action="append", default=[])
+
     def retrieval(c):
+        tracks(c)
         timerange(c)
         venue(c)
         task(c)
@@ -98,8 +103,17 @@ def parser():
         "--add", type=Path, action="append", default=[], help="Curated JSONL; repeat on each update"
     )
     c.add_argument("--no-archives", action="store_true")
+    c = cmd("enrich", "Look up missing abstracts for DOI records from public feeds via OpenAlex")
+    timerange(c, True)
+    venue(c)
+    c.add_argument("--papers", type=Path, help="Optionally restrict to these ranked work IDs")
+    c.add_argument("--limit", type=int, default=500, help="Maximum new DOI lookups")
     c = cmd("coverage", "Count coverage, ambiguous identifiers and repository evidence")
     timerange(c, True)
+    output(c)
+    c = cmd("kdd", "Reconcile the 2022 through 2026 official KDD tracks with the index")
+    timerange(c, True)
+    c.add_argument("--refresh", action="store_true")
     output(c)
     c = cmd("rank", "Find paper and repository leads using explicit rules and FTS5")
     retrieval(c)
@@ -122,6 +136,7 @@ def parser():
     c = cmd("topics", "Cluster a bounded local corpus and report noise, assignments and year shares")
     timerange(c)
     venue(c)
+    tracks(c)
     task(c, False)
     output(c)
     c.add_argument("--engine", choices=["bertopic", "bertopic-centroid", "kmeans"], default="bertopic")
@@ -161,6 +176,11 @@ def parser():
     c.add_argument("plan", type=Path)
     c.add_argument("records", type=Path)
     output(c)
+    c = cmd("stability", "Test whether cheaper validation ranks agree with a higher budget")
+    c.add_argument("policy", type=Path)
+    c.add_argument("early", type=Path)
+    c.add_argument("late", type=Path)
+    output(c)
     c = cmd("demo", "Exercise retrieval and a paired comparison using synthetic in-memory records")
     output(c)
     return root
@@ -189,6 +209,15 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "stability":
+        from .stability import Policy, audit as audit_budget, read_pair, export as write_stability
+
+        outcome = audit_budget(Policy(**data(a.policy)), *read_pair(a.early), *read_pair(a.late))
+        write_stability(outcome, a.out, a.lang)
+        return {
+            k: outcome[k]
+            for k in ("decision", "completed", "expected", "median_tau", "median_overlap", "reasons")
+        }
     if mode == "demo":
         from .example import demo
 
@@ -216,6 +245,28 @@ def run(a):
         }
     db = connect(root / "library.sqlite3")
     try:
+        if mode == "kdd":
+            from .programs import kdd
+
+            return kdd(db, root / "snapshots", a.years, a.out, refresh=a.refresh)
+        work_keys = None
+        program_info = None
+        if mode in ("rank", "hybrid", "topics") and (a.program or a.track):
+            from .programs import cohort
+
+            if not (a.program and a.track):
+                raise ValueError("Provide --program and --track together")
+            work_keys = cohort(db, a.program, a.track)
+            program_info = dict(tracks=a.track, pin=data(a.program)["pin"], eligible_program=len(work_keys))
+        if mode == "enrich":
+            from .enrichment import enrich
+
+            work_ids = [row["work"] for row in data(a.papers)["items"]] if a.papers else []
+            if a.papers and not work_ids:
+                raise ValueError("Empty shortlist")
+            return enrich(
+                db, root / "snapshots", years=a.years, venues=a.venue, works=work_ids, limit=a.limit
+            )
         if mode == "scout":
             from .workflow import scout
 
@@ -248,7 +299,9 @@ def run(a):
             return result["totals"]
         if mode in ("rank", "hybrid"):
             t = Task.read(a.task)
-            params = dict(limit=a.limit, code=a.code, years=a.years, venues=a.venue, pool=a.pool)
+            params = dict(
+                limit=a.limit, code=a.code, years=a.years, venues=a.venue, pool=a.pool, works=work_keys
+            )
             if mode == "rank":
                 result = rank(
                     db,
@@ -264,6 +317,8 @@ def run(a):
                 result = hybrid(
                     db, root, t, a.prompt, threads=a.threads, per_question=a.per_question, **params
                 )
+            if program_info:
+                result["program"] = program_info
             export_search(result, a.out, lang=a.lang)
             return {"examined": result["examined"], "returned": len(result["items"])}
         if mode == "embed":
@@ -289,6 +344,7 @@ def run(a):
                 venues=a.venue,
                 years=a.years,
                 require_abstract=a.require_abstract,
+                works=work_keys,
             )
             result = cluster(
                 rows,
@@ -302,7 +358,9 @@ def run(a):
                 title_only=a.title_only,
             )
             result.update(eligible=seen, years=a.years, venues=a.venue, require_abstract=a.require_abstract)
-            export(result, a.out)
+            if program_info:
+                result["program"] = program_info
+            export(result, a.out, lang=a.lang)
             return {
                 "used": len(rows),
                 "eligible": seen,

@@ -224,8 +224,11 @@ def review(plan: Plan, rows):
                 reasons.append("too few case wins")
             if median(primary) < plan.min_gain_pct:
                 reasons.append("small median gain")
-        if plan.min_null_wins and (not full(nulls) or null_wins < plan.min_null_wins):
-            reasons.append("weak against null predictor")
+        if plan.min_null_wins:
+            if not full(nulls):
+                reasons.append("incomplete null predictor")
+            elif null_wins < plan.min_null_wins:
+                reasons.append("weak against null predictor")
         for stat, bounds in (("delta", plan.tolerances), ("gain_pct", plan.relative_tolerances)):
             for metric, cap in bounds.items():
                 values = vector(metric, stat)

@@ -43,3 +43,21 @@ paper2trial review reports/demo/plan.json reports/demo/records.jsonl --out repor
 Training is handled by your own trusted adapter. A result row must include the plan fingerprint, information set, data partitions, budget, seed, validation-only attestation and metrics. The comparison keeps a fixed denominator, counts missing trials and reports vetoes and the worst case. Follow up on a distinct validation split. Hold test data until the final protocol is locked.
 
 [Source notes](sources.md) · [Experiment interface](experiments.md) · [Review workflow](agent.md) · [中文](../README.md)
+
+
+## Program coverage and screening reliability
+
+After indexing DBLP or other public feeds, request a bounded number of missing abstracts from OpenAlex. The query contains public DOIs only. Rebuild the whole configured index, including any custom sources, to merge the verified supplements. Rebuild affected embeddings. Reconcile official KDD program tracks separately from the general bibliography.
+
+```bash
+paper2trial enrich --years 2022:2026 --venue KDD --limit 500
+paper2trial index --years 2022:2026
+paper2trial kdd --years 2022:2026 --out reports/program
+paper2trial rank --task profiles/nilm.toml --program reports/program/program.json --track research --out reports/research
+```
+
+The same program filter works for `hybrid` and `topics`. Every topic report includes an offline `topics.html` browser with annual shares, denominators, example links and unassigned records. Coverage varies by source and year. Accepted papers alone cannot establish acceptance probabilities.
+
+Review packets bind the task and the evidence together. Reread old decisions and issue a new packet if the input contract changes. Code adaptation requires a recent repository check, full revision and explicit attribution and license review. The CLI never executes a cited implementation.
+
+Use `paper2trial stability policy.json short long --out reports/stability` to audit one-seed short runs. Each directory must have a plan and observations. Specify all cases, shared methods, baseline, primary score, allowed budget changes and screening requirements [before training](experiments.md). The report includes tie-aware Kendall correlation, top-k overlap, absolute regret from picking early, and reference wins against the null. A weak reference or reversed rankings restrict the short run to diagnostics.

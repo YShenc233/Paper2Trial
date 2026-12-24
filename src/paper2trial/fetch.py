@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from . import __version__
+
 import hashlib
 import json
 import os
@@ -16,7 +18,7 @@ from urllib3.util.retry import Retry
 
 def client() -> requests.Session:
     session = requests.Session()
-    session.headers.update({"User-Agent": "Paper2Trial/0.1 (bibliographic research)"})
+    session.headers.update({"User-Agent": f"Paper2Trial/{__version__} (bibliographic research)"})
     retries = Retry(
         total=3,
         backoff_factor=1,

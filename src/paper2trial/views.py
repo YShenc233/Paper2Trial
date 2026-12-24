@@ -300,3 +300,58 @@ def export_review(report, target, *, lang="en"):
         footer=report["warning"] + " · " + report["plan"],
     )
     (target / "review.html").write_text(html, encoding="utf8")
+
+
+def export_topics(data, target, *, lang="en", title=None):
+    """Display local assignments by share of each year's selected documents."""
+    zh = lang == "zh"
+
+    def tr(cn, en):
+        return cn if zh else en
+
+    topics = data["topics"]
+    years = sorted({y for t in topics for y in t["years"]})
+    peak = max((v["share"] for t in topics if not t["noise"] for v in t["years"].values()), default=0)
+    columns = ["ID", tr("关键词和样例", "Terms and examples"), tr("篇数", "Papers"), *years]
+    rows = []
+    for t in topics:
+        terms = t["terms"]
+        if not terms:
+            terms = [tr("未归类", "Unassigned")]
+        examples = "".join("<li>" + link(p["link"], p["title"]) + "</li>" for p in t["examples"])
+        label = f"<strong>{h(' · '.join(terms[:3]))}</strong><small>{h(' · '.join(terms[3:]))}</small>"
+        if examples:
+            label += f"<details><summary>{tr('查看样例', 'View examples')}</summary><ul>{examples}</ul></details>"
+        row = [num(t["id"]), cell(label, "wide", " ".join(terms), safe=True), num(t["documents"])]
+        for y in years:
+            v = t["years"].get(y)
+            if not v:
+                row.append(num(None))
+                continue
+            share = v["share"]
+            bar = ""
+            if not t["noise"] and peak > 0:
+                width = round(100 * share / peak, 2)
+                bar = f'<span aria-hidden="true" style="display:block;height:4px;background:#007865;width:{width}%"></span>'
+            note = f"<small>{v['count']:,} / {v['denominator']:,}</small>"
+            row.append(cell(f"{share:.2%}" + note + bar, "num", share, safe=True))
+        rows.append(row)
+    label = title or tr("论文主题与年度占比", "Topics and yearly shares")
+    subtitle = tr(
+        "分母为当年入选样本，含未归类论文。条长按全表已归类主题的最高占比缩放。展开查看样例。",
+        "Each year includes unassigned papers. Bars share a scale set by the largest assigned share. Expand any topic to see examples.",
+    )
+    stats = [
+        (tr("入选文献", "Selected"), f"{data['used']:,}"),
+        (tr("有摘要", "With abstracts"), f"{data['with_abstract']:,}"),
+        (tr("已归类主题", "Topics"), sum(not t["noise"] for t in topics)),
+        (tr("未归类文献", "Unassigned"), f"{data['noise_count']:,}"),
+    ]
+    note = tr(
+        "收录范围、摘要可得性和聚类参数都会改变占比。这些数据无法估算投稿录用率。",
+        "Venue mix, abstract availability and clustering parameters affect every share. These data cannot estimate acceptance rates.",
+    )
+    footer = f"{data['engine']} · {note}"
+    target.mkdir(parents=True, exist_ok=True)
+    page = table_page(label, subtitle, stats, columns, rows, lang=lang, footer=footer)
+    (target / "topics.html").write_text(page, encoding="utf8")

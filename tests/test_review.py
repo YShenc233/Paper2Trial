@@ -4,7 +4,7 @@ import json
 import pytest
 
 from paper2trial.cli import main, years
-from paper2trial.reviewer import reflect, check_decisions
+from paper2trial.reviewer import reflect, check_decisions, evidence_digest
 from paper2trial.trials import Plan, digest, review
 
 
@@ -130,7 +130,9 @@ def test_seed_mean_and_std():
 
 def test_decisions_require_evidence():
     evidence = [{"work": "A", "repositories": []}]
-    packet = {"input_digest": digest(evidence), "evidence": evidence, "task": {"unavailable": ["labels"]}}
+    task = {"unavailable": ["labels"]}
+    fingerprint = evidence_digest(task, evidence)
+    packet = {"input_digest": fingerprint, "evidence": evidence, "task": task, "schema": 2}
     card = {
         "work": "A",
         "decision": "reimplement",
@@ -144,8 +146,17 @@ def test_decisions_require_evidence():
         "nearest_prior_art": ["title"],
         "source_line_references": ["section"],
     }
-    decisions = {"input_digest": digest(evidence), "cards": [card]}
+    decisions = {"input_digest": fingerprint, "cards": [card]}
     assert check_decisions(packet, decisions) == [card]
+    with pytest.raises(ValueError, match="task"):
+        check_decisions({**packet, "task": {"unavailable": []}}, decisions)
+    with pytest.raises(ValueError, match="missing"):
+        check_decisions(packet, {**decisions, "cards": []})
+    legacy = {"input_digest": digest(evidence), "task": task, "evidence": evidence}
+    old_review = {"input_digest": digest(evidence), "cards": [card]}
+    with pytest.raises(ValueError, match="legacy"):
+        check_decisions(legacy, old_review)
+    assert check_decisions(legacy, dict(old_review, cards=[dict(card, decision="defer")])) == []
     card["required_observations"] = ["labels"]
     with pytest.raises(ValueError):
         check_decisions(packet, decisions)
@@ -168,3 +179,63 @@ def test_demo_and_cli(tmp_path):
     )
     assert json.loads((out / "review.json").read_text(encoding="utf8"))["received"] == 9
     assert years("2024:2025") == (2024, 2025)
+
+
+def test_missing_null_measurement_is_incomplete():
+    plan = protocol()
+    rows = list(evidence(plan))
+    for item in rows[:2]:
+        item["metrics"]["null"] = None
+        item["unavailable"] = {"null": "missing measurement"}
+    result = review(plan, rows)["methods"][0]
+    assert result["decision"] == "incomplete" and "incomplete null predictor" in result["reasons"]
+
+
+def test_license_and_revision_review():
+    import time
+
+    revision = "a" * 40
+    repo = dict(repo="Team/Repo", revision=revision, state="available", checked=int(time.time()))
+    task = {"unavailable": ["future sensor"]}
+    evidence = [dict(work="1", repositories=[repo])]
+    package = dict(task=task, evidence=evidence, schema=2, input_digest=evidence_digest(task, evidence))
+    card = dict(
+        work="1",
+        decision="adapt",
+        adapter="x",
+        transfer_mechanism="gates",
+        counterexample="always off",
+        cheap_control="zero",
+        matched_ablation="no gate",
+        falsifier="worse error",
+        required_observations=["signal"],
+        training_only=["label"],
+        nearest_prior_art=["article"],
+        source_line_references=["model.py#L5"],
+        license_review="approved",
+        license_evidence="LICENSE at " + revision,
+        attribution="Team/Repo",
+        repo="team/repo",
+        revision=revision,
+    )
+    decisions = dict(input_digest=package["input_digest"], cards=[card])
+    assert check_decisions(package, decisions) == [card]
+    for change in [
+        dict(license_evidence=" "),
+        dict(revision="b" * 40),
+        dict(source_line_references=[" "]),
+        dict(required_observations="signal"),
+        dict(license_review="pending"),
+    ]:
+        with pytest.raises(ValueError):
+            check_decisions(package, dict(decisions, cards=[dict(card, **change)]))
+
+
+def test_existing_decisions_are_untouched(tmp_path):
+    from paper2trial.reviewer import packet
+
+    path = tmp_path / "decisions.json"
+    path.write_text("saved", encoding="utf8")
+    with pytest.raises(ValueError, match="fresh"):
+        packet(None, None, {"items": []}, tmp_path)
+    assert path.read_text(encoding="utf8") == "saved" and not (tmp_path / "evidence.json").exists()

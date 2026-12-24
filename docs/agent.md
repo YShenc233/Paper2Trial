@@ -40,3 +40,10 @@ paper2trial check reports/close-read
 ## 设计参考
 
 借鉴 [autoresearch](https://github.com/karpathy/autoresearch) 的有限实验预算、[AI Scientist v2](https://arxiv.org/abs/2504.08066) 的分支探索和 [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 的独立审阅思路。这里的协议、实现及试验输出需要按项目自行验证，不以工具宣传或论文录用作为有效性的证据。
+
+
+## 更新审阅记录
+
+第二版审阅包把任务定义和证据一起纳入摘要校验。改动输入合同、目标或候选后生成新包。旧版可保留用于阅读，新的通过记录必须绑定任务。`adapt` 需核对不超过 30 天的仓库状态、完整提交哈希、许可依据和归属说明。`reimplement` 要标明独立实现依据及允许使用的训练与推理信息。检查器无法替代逐行代码审阅、科学判断或法律审查。
+
+将每轮的 `reflection.json` 或 `review.json` 交给下一轮审阅者。先检查弱对照、代价和退化案例，再提出下一项能区分两种解释的实验。不得通过反复追加数据提升一个已经看过的验证结果的证据等级。

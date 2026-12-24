@@ -124,7 +124,9 @@ def matrix(vectors, rows, encoder=None):
     return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
 
 
-def batches(db, *, code_only=False, size=2048, venues=(), years=()):
+def batches(db, *, code_only=False, size=2048, venues=(), years=(), works=None):
+    from .programs import restrict
+
     conditions = ["status IN ('accepted','indexed','journal')", "doi_count<=1"]
     values = []
     if code_only:
@@ -133,6 +135,7 @@ def batches(db, *, code_only=False, size=2048, venues=(), years=()):
         if subset:
             conditions.append(key + " IN (" + ",".join("?" * len(subset)) + ")")
             values.extend(subset)
+    restrict(conditions, values, works)
     previous = ""
     while True:
         # Release the library read lock between batches. The vector store is a
@@ -217,6 +220,7 @@ def hybrid(
     venues=(),
     years=(),
     per_question=0,
+    works=None,
 ):
     """Fuse lexical and semantic ranks. Preserve the best leads per question."""
     import numpy as np
@@ -241,14 +245,14 @@ def hybrid(
         return items
 
     questions = Encoder(root, threads=threads).encode(prompts)
-    exact = rank(db, task, code=code, limit=pool, venues=venues, years=years)
+    exact = rank(db, task, code=code, limit=pool, venues=venues, years=years, works=works)
     seen = {x["work"]: x for x in exact["items"] if not x["doi_count"] > 1}
     lexical = {key: i + 1 for i, key in enumerate(seen)}
     heads = [[] for _ in prompts]
     store = vector_store(root)
     examined = 0
     try:
-        for rows in batches(db, code_only=code != "any", venues=venues, years=years):
+        for rows in batches(db, code_only=code != "any", venues=venues, years=years, works=works):
             scores = matrix(store, rows) @ questions.T
             examined += len(rows)
             for idx, row in enumerate(rows):

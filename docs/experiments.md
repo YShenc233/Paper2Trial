@@ -73,3 +73,31 @@ paper2trial review plan.json records.jsonl --out reports/comparison
 - `replicate` 表示达到预设复核线。应在独立数据、同等优化机会、同样输入和合适强基线下验证。`hold` 表示收益不足或触发保护条件。`incomplete` 要补查缺失、失败或未定义的相对改善。
 - 单种子筛选不可估计跨种子稳定性。候选越多，越需要独立确认、报告尝试总数和多重比较风险。跨家庭结论以家庭为统计单位，时间序列按独立连续块评估。不要把重叠窗口当成独立重复。
 - 一轮结束后只保留必要的协议、指标、代码版本、失败说明和复现入口。临时权重先核实后续评估及恢复依赖。此工具没有删除权重或管理 GPU 的权限。
+
+
+## 验证短训练是否适合筛选
+
+在两个独立目录各保存 `plan.json` 和 `records.jsonl`。下面用同一种子、相同观测和相同样本，比较更新次数不同的两份排名。两个案例仅演示格式。先预定全部方法和案例，避免只拿初筛赢家做回测。
+
+```json
+{
+  "methods": ["base", "local", "negative-control"],
+  "cases": ["group-a", "group-b"],
+  "reference": "base",
+  "metric": "mae",
+  "top_k": 1,
+  "min_tau": 0.5,
+  "min_overlap": 0.5,
+  "min_reference_wins": 2,
+  "varying": ["updates"]
+}
+```
+
+```bash
+paper2trial --lang zh stability policy.json short long --out reports/stability
+```
+
+- 勾选的 `varying` 字段必须实际解释预算差异。每次只变化一个有物理意义的量，额外的元数据版本要注明。未声明的预算差异、不同的种子、案例或输入条件会阻止比较。
+- Kendall τ-b 处理并列名次。前 k 名边界有并列时按比例分配剩余名额，两个集合的共享份额除以 k 得到重合度。选错代价使用较高预算主指标的原始单位，比较短训练冠军和后期最优方法，短训练冠军并列时取均值。
+- 如果某个案例所有名次完全并列，或者缺结果，报告为 `incomplete`。参考方法打不赢既定空模型，或排序不稳定时为 `diagnostics_only`。这时可检查发散、泄露和算力成本，不能据此淘汰候选。`screen` 仍需独立验证。
+- 此处的案例中位数是描述统计。相同家庭的不同设备、同一段数据上的不同窗口通常相关，不能当独立试验计算显著性。

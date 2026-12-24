@@ -10,6 +10,7 @@ import time
 import tomllib
 
 from .sources import norm, web_url
+from .programs import restrict
 
 RELATION = {
     "listed": 7,
@@ -98,7 +99,7 @@ def match_query(task: Task):
     return base
 
 
-def candidates(db, task: Task, *, venues=(), years=(), include_secondary=False, limit=20000):
+def candidates(db, task: Task, *, venues=(), years=(), include_secondary=False, limit=20000, works=None):
     if not 1 <= limit <= 1000000:
         raise ValueError("Candidate limit out of range")
     conditions = ["search MATCH ?"]
@@ -110,6 +111,7 @@ def candidates(db, task: Task, *, venues=(), years=(), include_secondary=False, 
         if values:
             conditions.append(name + " IN (" + ",".join("?" * len(values)) + ")")
             args.extend(values)
+    restrict(conditions, args, works)
     args.append(limit)
     query = """SELECT w.*, bm25(search,6,2,1) AS distance FROM search
         JOIN works w ON search.rowid=w.rowid WHERE """ + " AND ".join(conditions)
@@ -188,6 +190,7 @@ def rank(
     years=(),
     include_secondary=False,
     per_method=0,
+    works=None,
 ):
     if code not in {"any", "linked", "checked", "licensed"} or lane not in {"direct", "transfer", "both"}:
         raise ValueError("Unknown retrieval mode")
@@ -196,7 +199,7 @@ def rank(
     found = []
     examined = 0
     stream = candidates(
-        db, task, venues=venues, years=years, limit=pool, include_secondary=include_secondary
+        db, task, venues=venues, years=years, limit=pool, include_secondary=include_secondary, works=works
     )
     for item in stream:
         examined += 1

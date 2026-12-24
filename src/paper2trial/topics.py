@@ -9,19 +9,22 @@ from pathlib import Path
 import random
 
 from .fetch import save_json
+from .views import export_topics
 from .rank import candidates, classify
+from .programs import restrict
 from .semantic import Encoder, SPACE, REVISION, document, matrix, vector_store
 
 
-def corpus(db, *, task=None, venues=(), years=(), limit=5000, seed=42, require_abstract=False):
+def corpus(db, *, task=None, venues=(), years=(), limit=5000, seed=42, require_abstract=False, works=None):
     """Deterministic reservoir over eligible rows, independent of popularity."""
     if limit < 1:
         raise ValueError("Specify a positive document cap")
     if task is not None:
-        stream = candidates(db, task, venues=venues, years=years, limit=1000000)
+        stream = candidates(db, task, venues=venues, years=years, limit=1000000, works=works)
     else:
         where = ["status IN ('accepted','journal','indexed')"]
         args = []
+        restrict(where, args, works)
         for k, values in (("venue", venues), ("year", years)):
             if values:
                 where.append(k + " IN (" + ",".join("?" * len(values)) + ")")
@@ -64,8 +67,11 @@ def cluster(
     from sklearn.preprocessing import normalize
     from threadpoolctl import threadpool_limits
 
-    if minimum < 2 or not 2 <= clusters <= len(rows) or len(rows) < max(12, minimum * 2):
-        raise ValueError("Increase corpus size, or reduce minimum size and cluster count")
+    if engine == "bertopic":
+        if minimum < 2 or len(rows) < max(12, minimum * 2):
+            raise ValueError("Increase corpus size, or reduce the minimum density cluster size")
+    elif not 2 <= clusters <= len(rows) or len(rows) < 12:
+        raise ValueError("Use at least 12 documents and two to N centroids")
     docs = [r["title"] if title_only else document(r) for r in rows]
     if features == "minilm":
         vectors = vector_store(root)
@@ -209,13 +215,14 @@ def cluster(
     }
 
 
-def export(result, target):
+def export(result, target, *, lang="en"):
     """Export one assignment per document; do not duplicate metadata or embeddings."""
     target.mkdir(parents=True, exist_ok=True)
     data = dict(result)
     mapping = data.pop("assignments")
     save_json(target / "topics.json", data)
     save_json(target / "assignments.json", mapping)
+    export_topics(data, target, lang=lang)
     lines = [
         "# Topic inventory",
         "",
