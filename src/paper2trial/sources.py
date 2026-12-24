@@ -267,6 +267,37 @@ def _chunks(stream):
         raise ValueError("Truncated DBLP snapshot")
 
 
+# A stream may host another conference or several non-main proceedings.
+# Only apply these tests to known DBLP streams, preserving unfamiliar custom feeds.
+VENUE_BOOKS = {
+    "icse": r"ICSE",
+    "chi": r"CHI",
+    "sensys": r"SenSys",
+    "buildsys": r"BuildSys",
+    "iccv": r"ICCV",
+    "wacv": r"WACV",
+    "icde": r"ICDE",
+    "mobicom": r"MobiCom",
+    "icml": r"ICML(?: \(\d+\))?",
+    "miccai": r"MICCAI(?: \(\d+\))?",
+    "recsys": r"RecSys",
+    "siggraph": r"SIGGRAPH(?: \(Conference Paper Track\))?",
+    "sigmod": r"SIGMOD Conference",
+}
+SIDE_BOOK = re.compile(
+    r"\b(adjunct|extended abstracts?|industry(?: papers)?|demonstrations?|student)\b", re.I
+)
+
+
+def proceedings(stream: str, book: str):
+    """Return the effective DBLP stream and whether to isolate this book."""
+    if stream == "sensys" and book.casefold() == "buildsys":
+        stream = "buildsys"
+    expected = VENUE_BOOKS.get(stream)
+    side = bool(SIDE_BOOK.search(book)) or (expected is not None and not re.fullmatch(expected, book, re.I))
+    return stream, side
+
+
 def dblp(path: Path, scope: dict, years: set[int], inventory: Counter | None = None) -> Iterable[Record]:
     names = {
         (kind.encode(), key.encode()): name
@@ -287,11 +318,15 @@ def dblp(path: Path, scope: dict, years: set[int], inventory: Counter | None = N
             if not key:
                 continue
             tag = (key[2], key[3])
-            venue = names.get(tag)
             book = CONTAINER.search(chunk)
             label = clean(book[1].decode(encoding)) if book else ""
             if inventory is not None:
                 inventory[(key[2].decode(), key[3].decode(encoding), label, y)] += 1
+            side = False
+            if key[2] == b"conf":
+                stream, side = proceedings(key[3].decode(encoding), label)
+                tag = (key[2], stream.encode())
+            venue = names.get(tag)
             if not venue:
                 continue
             match = TITLE.search(chunk)
@@ -299,7 +334,8 @@ def dblp(path: Path, scope: dict, years: set[int], inventory: Counter | None = N
             if not norm(title):
                 continue
             if (
-                SKIP_TYPES.search(head)
+                side
+                or SKIP_TYPES.search(head)
                 or SECONDARY.search(label)
                 or NON_ARTICLE.search(title)
                 or "@" in label

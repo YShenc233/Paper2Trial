@@ -93,6 +93,8 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 
 将 `jobs.json` 交给你自己的训练器，按[接口](docs/experiments.md)写出每次完整训练的记录。工具会拒绝测试集参与选型、重复条目、预算差异和没有解释的缺失值。候选只会收到复核、暂缓或未齐的结论。训练器需要自行保证实际划分和输入安全。
 
+需要在现有 Python 项目中接入训练时，按[训练器接入指南](docs/bridge.md)用 `bind` 关联已核验的论文、方法、负对照和本地源码。`run_bound` 接收项目自己提供的训练函数，按有限批次运行，支持停止、续跑和失败留痕。
+
 ## 边界
 
 - 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。

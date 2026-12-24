@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS doi_lookup ON works(doi COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS repo_lookup ON links(repo);
 """
 PRIORITY = {"curated": 50, "openreview": 45, "crossref": 40, "copilot": 35, "dblp": 20}
-VERSION = "2"
+VERSION = "3"
 
 
 def connect(path: Path) -> sqlite3.Connection:

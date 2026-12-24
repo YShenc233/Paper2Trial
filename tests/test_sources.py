@@ -149,3 +149,49 @@ def test_metadata_redirection_and_limits(tmp_path):
         assert len(response["failed"]) == 1 and not response["checked"]
     finally:
         db.close()
+
+
+def test_dblp_container_has_precedence_over_a_mixed_stream(tmp_path):
+    import gzip
+    from paper2trial.sources import dblp
+
+    source = tmp_path / "dblp.xml.gz"
+    with gzip.open(source, "wt", encoding="utf8") as f:
+        f.write("<dblp>\n")
+        for n, (stream, book) in enumerate(
+            [
+                ("sensys", "BuildSys"),
+                ("sensys", "SenSys-Adjunct"),
+                ("iccv", "ICCVW"),
+                ("iccv", "ICCV"),
+                ("chi", "CHI Extended Abstracts"),
+                ("miccai", "MICCAI (12)"),
+            ]
+        ):
+            f.write(
+                f'<inproceedings key="conf/{stream}/Q{n}"><title>Record {n}</title>'
+                f"<booktitle>{book}</booktitle><year>2023</year></inproceedings>\n"
+            )
+        f.write("</dblp>\n")
+    scope = {
+        "conf": {
+            "buildsys": "BuildSys",
+            "sensys": "SenSys",
+            "iccv": "ICCV",
+            "chi": "CHI",
+            "miccai": "MICCAI",
+        },
+        "journals": {},
+    }
+    rows = list(dblp(source, scope, {2023}))
+    assert [(r.venue, r.status) for r in rows] == [
+        ("BuildSys", "indexed"),
+        ("SenSys", "secondary"),
+        ("ICCV", "secondary"),
+        ("ICCV", "indexed"),
+        ("CHI", "secondary"),
+        ("MICCAI", "indexed"),
+    ]
+    assert rows[0].external == "conf/sensys/Q0"
+    assert len(list(dblp(source, {"conf": {"buildsys": "B"}, "journals": {}}, {2023}))) == 1
+    assert len(list(dblp(source, {"conf": {"sensys": "S"}, "journals": {}}, {2023}))) == 1

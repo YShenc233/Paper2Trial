@@ -169,6 +169,12 @@ def parser():
     output(c)
     c = cmd("check", "Validate decisions bound to a particular evidence packet")
     c.add_argument("folder", type=Path)
+    c = cmd("bind", "Bind reviewed mechanisms and a local source registry to a fixed plan")
+    c.add_argument("plan", type=Path)
+    c.add_argument("folder", type=Path, help="Reviewed evidence directory")
+    c.add_argument("registry", type=Path, help="Local map from methods to reviewed adapter sources")
+    c.add_argument("--project", type=Path, required=True, help="Root for the reviewed source files")
+    output(c)
     c = cmd("plan", "Create a fixed control-by-case-by-seed job list")
     c.add_argument("plan", type=Path)
     output(c)
@@ -225,6 +231,19 @@ def run(a):
     if mode == "check":
         accepted = check_decisions(data(a.folder / "evidence.json"), data(a.folder / "decisions.json"))
         return {"adapters": [x["adapter"] for x in accepted], "executed": False}
+    if mode == "bind":
+        from .bridge import bind, register
+
+        plan = Plan.read(a.plan)
+        receipt = bind(
+            plan,
+            data(a.folder / "evidence.json"),
+            data(a.folder / "decisions.json"),
+            data(a.registry),
+            a.project,
+        )
+        register(receipt, a.out)
+        return {"pin": receipt["pin"], "methods": len(plan.methods), "executed": False}
     if mode == "plan":
         p = Plan.read(a.plan)
         if (a.out / "jobs.json").exists():
