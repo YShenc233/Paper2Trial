@@ -56,3 +56,16 @@ report = run_bound(Path("runs/preflight"), Path("myproject"),
 - 将 `STOP` 文件放入实验目录后，当前调用会在下一个任务前停止。移除后可显式续跑。单写者标记为 `.writing`。异常中断残留时先核对进程与输出，再决定是否清理。
 - 显式失败会中止本次派发并留下失败行。再次调用仅处理尚未记录的任务。未捕获的训练器异常会写入 `interruptions.jsonl` 再抛出，不会编造评估记录。崩溃发生在计算和落盘之间时，下次调用可能重跑该项。每个任务应有独立的幂等输出路径。
 - 本地执行接口没有遥测或远程调度。它不管理 GPU 租约、检查点或数据存储。按项目规则单独绑定这些资源。对很大规模的矩阵，可以直接输出 `jobs.json` 交给已有调度器。
+
+
+## Receiving an external batch
+
+A remote trainer can be more efficient than one local process per job. Register the binding **before** submitting work. Hand the trusted runner the immutable program, its binding pin and the registered jobs. Its adapter must check the remote training protocol, split and input identities. It must return one JSONL object for each new terminal record. Include the original job fields, `binding` copied from the pre-run receipt, and the [actual observations](experiments.md). Keep execution failures with explicit reasons. Use an independent path per experiment.
+
+```bash
+paper2trial --lang zh ingest reports/bound incoming.jsonl --project my-project
+```
+
+The command holds a writer lock while validating the whole incoming batch. It rejects changed sources, a different binding, duplicate keys, test exposure and unpaired fields before replacing the local snapshot. Incomplete batches are fine. Send only new records. An empty batch can regenerate the derived views. The previous results stay intact if validation fails. Source checking reads shared files once per verification pass. Local hashing cannot prove what ran on another host. Keep the original job receipt and verify it independently.
+
+For example, an AI analyst can read `review.json` and `reflection.json` in the bound folder, inspect the failed cases in each safeguard, and propose a new mechanism with a new receipt. Neither path dispatches experiments in response to recommendations.

@@ -124,12 +124,15 @@ def _number(x):
 
 
 def _index(plan, rows):
-    expected = {(job["case"], job["seed"], job["method"]) for job in plan.jobs()}
+    expected = {
+        (case, seed, method) for case in plan.cases for seed in plan.seeds for method in plan.methods
+    }
+    plan_pin, budget_id = plan.pin, plan.budget_id
     index = {}
     for row in rows:
         if row.get("split") != "valid" or row.get("test_read") is not False:
             raise ValueError("Test exposure or missing VALID attestation")
-        if row.get("plan") != plan.pin or row.get("budget_id") != plan.budget_id:
+        if row.get("plan") != plan_pin or row.get("budget_id") != budget_id:
             raise ValueError("Budget or plan fingerprint changed")
         key = (row["case"], row["seed"], row["method"])
         if key in index or key not in expected or type(row["seed"]) is not int:

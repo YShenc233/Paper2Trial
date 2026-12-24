@@ -95,10 +95,18 @@ def verify(receipt, project: Path):
     plan = Plan(**data["plan"])
     if set(data["entries"]) != set(plan.methods):
         raise ValueError("Implementation matrix changed")
+    # Many ablations share the same trainer and imported sources. Read every
+    # distinct path once per verification, without caching across calls.
+    expected = {}
     for entry in data["entries"].values():
         paths = entry["sources"]
-        if _files(project, list(paths)) != paths:
-            raise ValueError("Implementation changed, register a new comparison")
+        if not isinstance(paths, dict) or not paths:
+            raise ValueError("Missing implementation files")
+        for name, pin in paths.items():
+            if expected.setdefault(name, pin) != pin:
+                raise ValueError("Conflicting implementations for one path")
+    if _files(project, list(expected)) != expected:
+        raise ValueError("Implementation changed, register a new comparison")
     return plan
 
 
@@ -189,6 +197,33 @@ def run_bound(folder: Path, project: Path, train: Callable, *, max_jobs: int, la
             if row["status"] != "ok":
                 break
         report = review(plan, rows)
+        export_review(report, folder, lang=lang)
+        save_json(folder / "reflection.json", reflect(report))
+        return report
+
+
+def ingest_bound(folder: Path, project: Path, observations, *, lang="en"):
+    """Validate an externally executed batch before adding any of its records.
+
+    The adapter must provide the pre-registered binding and job fields on each
+    input. This checks local code identity and declarations, not remote execution.
+    No source is imported and no job is retried. A duplicate is an error.
+    """
+    with _exclusive(folder):
+        receipt = json.loads(read(folder / "binding.json"))
+        plan = verify(receipt, project)
+        if Plan.read(folder / "plan.json") != plan:
+            raise ValueError("Plan disagrees with binding")
+        original = _load_rows(folder, receipt["pin"])
+        rows = list(original)
+        for item in observations:
+            if not isinstance(item, dict) or item.get("binding") != receipt["pin"]:
+                raise ValueError("Every external record must identify its registered binding")
+            rows.append(item)
+        report = review(plan, rows)
+        verify(receipt, project)
+        if len(rows) != len(original):
+            _save_rows(folder, rows)
         export_review(report, folder, lang=lang)
         save_json(folder / "reflection.json", reflect(report))
         return report

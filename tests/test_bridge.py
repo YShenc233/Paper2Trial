@@ -157,3 +157,75 @@ def test_interruption_is_audited_without_inventing_attestations(tmp_path):
     assert event["exception"] == "RuntimeError" and event["method"] == "base"
     assert not (target / "records.jsonl").exists()
     assert run_bound(target, tmp_path, observe, max_jobs=1)["received"] == 1
+
+
+def test_atomic_batch_ingestion(tmp_path):
+    from paper2trial.bridge import ingest_bound
+
+    plan, *args = setup(tmp_path)
+    receipt = bind(plan, *args)
+    folder = tmp_path / "registered"
+    register(receipt, folder)
+    items = [dict(**job, **observe(job, dict(plan.budget)), binding=receipt["pin"]) for job in plan.jobs()]
+    ingested = ingest_bound(folder, tmp_path, items[:1])
+    assert ingested["received"] == 1
+    records = folder / "records.jsonl"
+    first = records.read_bytes()
+    for change in [
+        dict(binding="other"),
+        dict(train_id="different"),
+        dict(test_read=True),
+        dict(case="unregistered"),
+    ]:
+        with pytest.raises(ValueError):
+            ingest_bound(folder, tmp_path, [*items[1:3], dict(items[3], **change)])
+        assert first == records.read_bytes()
+    with pytest.raises(ValueError):
+        ingest_bound(folder, tmp_path, items)
+    assert records.read_bytes() == first
+    stream = tmp_path / "batch.jsonl"
+    stream.write_text("".join(json.dumps(item) + "\n" for item in items[1:]), encoding="utf8")
+    assert main(["ingest", str(folder), str(stream), "--project", str(tmp_path)]) == 0
+    assert len(records.read_text("utf8").splitlines()) == 4
+    assert main(["ingest", str(folder), str(stream), "--project", str(tmp_path)]) == 2
+    complete = ingest_bound(folder, tmp_path, [])
+    assert complete["methods"][0]["decision"] == "replicate"
+    assert complete["received"] == 4
+
+
+def test_recheck_shared_sources_once_each_time(tmp_path, monkeypatch):
+    from paper2trial import bridge
+
+    receipt = bind(*setup(tmp_path))
+    calls = []
+    original = bridge.checksum
+
+    def count(file):
+        calls.append(file)
+        return original(file)
+
+    monkeypatch.setattr(bridge, "checksum", count)
+    verify(receipt, tmp_path)
+    assert len(calls) == 1
+    (tmp_path / "trainer.py").write_text("changed", encoding="utf8")
+    with pytest.raises(ValueError, match="Implementation changed"):
+        verify(receipt, tmp_path)
+    assert len(calls) == 2
+
+
+def test_external_source_change_mid_batch(tmp_path):
+    from paper2trial.bridge import ingest_bound
+
+    plan, *args = setup(tmp_path)
+    receipt = bind(plan, *args)
+    folder = tmp_path / "registered"
+    register(receipt, folder)
+
+    def rows():
+        for job in plan.jobs():
+            yield dict(**job, **observe(job, dict(plan.budget)), binding=receipt["pin"])
+        (tmp_path / "trainer.py").write_text("drift", encoding="utf8")
+
+    with pytest.raises(ValueError, match="Implementation changed"):
+        ingest_bound(folder, tmp_path, rows())
+    assert not (folder / "records.jsonl").exists()

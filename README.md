@@ -97,6 +97,8 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 
 如果整体成绩可能掩盖关键群体的失败，可以在[实验计划](docs/experiments.md#保护关键群体)里要求同一批案例同时满足多个阈值。示例包含只用于诊断的静默预测器。即便它在平均误差上占优，也不能进入复核。
 
+已有后台训练队列时，可用 `paper2trial ingest` 接收带登记指纹的新结果。整批检查配对、来源和已有记录后再写入。详见[远程结果接收](docs/bridge.md#receiving-an-external-batch)。
+
 ## 边界
 
 - 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。

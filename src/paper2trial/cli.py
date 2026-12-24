@@ -178,6 +178,10 @@ def parser():
     c = cmd("plan", "Create a fixed control-by-case-by-seed job list")
     c.add_argument("plan", type=Path)
     output(c)
+    c = cmd("ingest", "Verify externally executed jobs against registered sources and append one batch")
+    c.add_argument("folder", type=Path, help="Existing binding directory")
+    c.add_argument("records", type=Path, help="New JSONL rows including their binding, plan and job fields")
+    c.add_argument("--project", type=Path, required=True, help="Root for the registered sources")
     c = cmd("review", "Verify paired trial results and produce a readable report plus reflection JSON")
     c.add_argument("plan", type=Path)
     c.add_argument("records", type=Path)
@@ -250,6 +254,16 @@ def run(a):
             raise ValueError("Preserve the registered matrix. Choose a new plan directory.")
         save_json(a.out / "jobs.json", {"pin": p.pin, "definition": p.definition(), "jobs": list(p.jobs())})
         return {"pin": p.pin, "jobs": len(p.methods) * len(p.seeds) * len(p.cases)}
+    if mode == "ingest":
+        from .bridge import ingest_bound
+
+        rows = (json.loads(line) for line in json_file(a.records).splitlines() if line.strip())
+        report = ingest_bound(a.folder, a.project, rows, lang=a.lang)
+        return {
+            "received": report["received"],
+            "expected": report["expected"],
+            "failures": len(report["failures"]),
+        }
     if mode == "review":
         p = Plan.read(a.plan)
         rows = (json.loads(line) for line in json_file(a.records).splitlines() if line.strip())
