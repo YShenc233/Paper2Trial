@@ -87,6 +87,15 @@ paper2trial check reports/round-02/review
 
 默认主题建模采用本地 MiniLM、UMAP、HDBSCAN 与 BERTopic。可加 `--features lsa` 使用词频和降维，或加 `--engine bertopic-centroid` 做预设簇数的规模化探索。保留噪声、年度分母和实际样本数。`--minimum 30` 只控制密度聚类的最小簇规模。跨年度比较应在同一模型和可比来源集合内进行。
 
+### 更新文献后重用审阅
+
+```bash
+paper2trial --lang zh carry reports/round-01/review reports/round-02/review --out reports/checked-02
+paper2trial check reports/checked-02
+```
+
+先把上一轮完成的审阅与本轮新生成的空白审阅包对齐。任务、原文证据、仓库版本或许可变化会使相应条目退回待审。默认连检索近邻的变化也要复查。只在确认变化限于检索列表时加 `--allow-rank-changes`。过期的代码适配仍需复审。输出的 `changes.json` 逐篇解释处理原因，`review.html` 可离线搜索反例和消融，两个输入目录保持原样。实验前单独绑定新版本的代码。
+
 ## 从审阅到实验
 
 ```bash

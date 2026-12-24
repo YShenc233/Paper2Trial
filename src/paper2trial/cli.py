@@ -170,6 +170,13 @@ def parser():
     output(c)
     c = cmd("check", "Validate decisions bound to a particular evidence packet")
     c.add_argument("folder", type=Path)
+    c = cmd("carry", "Recheck prior decisions against a fresh unreviewed packet")
+    c.add_argument("previous", type=Path)
+    c.add_argument("current", type=Path)
+    c.add_argument(
+        "--allow-rank-changes", action="store_true", help="Allow changes confined to retrieval neighbors"
+    )
+    output(c)
     c = cmd("bind", "Bind reviewed mechanisms and a local source registry to a fixed plan")
     c.add_argument("plan", type=Path)
     c.add_argument("folder", type=Path, help="Reviewed evidence directory")
@@ -237,6 +244,11 @@ def run(a):
     if mode == "check":
         accepted = check_decisions(data(a.folder / "evidence.json"), data(a.folder / "decisions.json"))
         return {"adapters": [x["adapter"] for x in accepted], "executed": False}
+    if mode == "carry":
+        from .renewal import carry
+
+        change = carry(a.previous, a.current, a.out, allow_rank_changes=a.allow_rank_changes, lang=a.lang)
+        return {k: change[k] for k in ("counts", "current", "executed")}
     if mode == "bind":
         from .bridge import bind, register
 

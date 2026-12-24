@@ -66,6 +66,15 @@ Review packets bind the task and the evidence together. Reread old decisions and
 Use `paper2trial stability policy.json short long --out reports/stability` to audit one-seed short runs. Each directory must have a plan and observations. Specify all cases, shared methods, baseline, primary score, allowed budget changes and screening requirements [before training](experiments.md). The report includes tie-aware Kendall correlation, top-k overlap, absolute regret from picking early, and reference wins against the null. A weak reference or reversed rankings restrict the short run to diagnostics.
 
 
+## Reusing a completed review
+
+```bash
+paper2trial carry reports/run1/review reports/run2/review --out reports/reconciled
+paper2trial check reports/reconciled
+```
+
+The first argument is a completed review and the second is a fresh unreviewed packet. This creates a third directory containing the evidence, decisions, per-work changes and a searchable HTML review. The default is exact evidence equality within the same task. Use `--allow-rank-changes` only to tolerate changes confined to retrieval neighbors. Changed sources, license checks, repository revisions and task contracts still require review. Expired code adaptations cannot be reused. Rebind the experiment separately. Carry does not run any code from the reviewed repositories.
+
 ## Integrating a trusted trainer
 
 Use `bind` to join approved decisions, named local source files and an explicit experiment matrix. See the [registry and Python example](bridge.md). The host program passes its own function to `run_bound`. The framework never imports an implementation from a paper or a review string. The function receives a job and a copy of the budget. Return only the observation fields. Provide a finite job limit and place a `STOP` marker in the registered directory to stop between jobs. Prior successes, explicit failures and stopped results stay in the record. Source digests detect drift. They do not authenticate a reviewer or enforce data isolation.
