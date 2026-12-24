@@ -66,3 +66,8 @@ Use `paper2trial stability policy.json short long --out reports/stability` to au
 ## Integrating a trusted trainer
 
 Use `bind` to join approved decisions, named local source files and an explicit experiment matrix. See the [registry and Python example](bridge.md). The host program passes its own function to `run_bound`. The framework never imports an implementation from a paper or a review string. The function receives a job and a copy of the budget. Return only the observation fields. Provide a finite job limit and place a `STOP` marker in the registered directory to stop between jobs. Prior successes, explicit failures and stopped results stay in the record. Source digests detect drift. They do not authenticate a reviewer or enforce data isolation.
+
+
+## Joint case checks
+
+Declare optional `safeguards` before looking at outcomes. Each named rule has an integer `min_cases`, with natural-unit `bounds`, minimum percent improvements `gain_pct`, or both. Bounds follow each metric's declared direction. For example, `{"name":"usable","min_cases":3,"bounds":{"recall":0.6},"gain_pct":{"mae":-2}}` requires the same three cases to achieve at least 0.6 recall and at most a 2% MAE regression. Equality passes. Metrics are compared on paired seed means. A missing required value on either side or an undefined percent blocks a complete verdict. Keep zero-support values missing with a reason. List controls that cannot advance in `diagnostic_only`, excluding the reference. Existing plans without these options keep their original fingerprints.

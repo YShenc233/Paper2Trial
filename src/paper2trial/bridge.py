@@ -7,7 +7,6 @@ own driver can pass a training function into the in-process execution helper.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import asdict
 import json
 import os
 import time
@@ -85,7 +84,7 @@ def bind(plan: Plan, package, decisions, registry, project: Path):
         )
     if not any(r["role"] == "candidate" for r in entries.values()):
         raise ValueError("Declare at least one reviewed candidate")
-    definition = dict(schema=1, plan=asdict(plan), evidence=package["input_digest"], entries=entries)
+    definition = dict(schema=1, plan=plan.definition(), evidence=package["input_digest"], entries=entries)
     return {"pin": digest(definition), "definition": definition}
 
 

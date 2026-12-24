@@ -215,6 +215,10 @@ def reflect(report):
             next_step = (
                 "Check missing pairs or undefined reference values. Preserve the original denominator."
             )
+        elif "diagnostic only" in item["reasons"]:
+            next_step = "Keep this contrast for interpretation. It cannot advance under this plan."
+        elif any(x.startswith("failed safeguard") for x in item["reasons"]):
+            next_step = "Inspect the failed cases in each safeguard. Compare activity, support and error before changing the model."
         elif "weak against null predictor" in item["reasons"]:
             next_step = "Calibrate the budget with longer matched controls. Inspect inactive and active errors separately."
         elif any(x.startswith("regressed") for x in item["reasons"]):

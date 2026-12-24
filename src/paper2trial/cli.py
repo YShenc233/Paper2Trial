@@ -248,7 +248,7 @@ def run(a):
         p = Plan.read(a.plan)
         if (a.out / "jobs.json").exists():
             raise ValueError("Preserve the registered matrix. Choose a new plan directory.")
-        save_json(a.out / "jobs.json", {"pin": p.pin, "definition": data(a.plan), "jobs": list(p.jobs())})
+        save_json(a.out / "jobs.json", {"pin": p.pin, "definition": p.definition(), "jobs": list(p.jobs())})
         return {"pin": p.pin, "jobs": len(p.methods) * len(p.seeds) * len(p.cases)}
     if mode == "review":
         p = Plan.read(a.plan)

@@ -267,6 +267,9 @@ def export_review(report, target, *, lang="en"):
             "Reasons",
         ]
     )
+    has_checks = any(m.get("safeguards") for m in report["methods"])
+    if has_checks:
+        labels.insert(-2, "联合达标组数" if zh else "Joint checks")
     tr = {"replicate": "独立复核", "incomplete": "未齐", "hold": "暂缓"}
     rows = []
     for m in report["methods"]:
@@ -283,6 +286,16 @@ def export_review(report, target, *, lang="en"):
                 cell(" · ".join(m["reasons"]), "mid"),
             ]
         )
+        if has_checks:
+            texts = []
+            for check in m.get("safeguards", []):
+                rule = check["rule"]
+                status_text = f"{rule['name']} {len(check['passed'])}/{check['expected']}"
+                status_text += f" (需 {rule['min_cases']} 组) " if zh else f" (need {rule['min_cases']}) "
+                if check["incomplete"]:
+                    status_text += ("缺 " if zh else "missing ") + str(len(check["incomplete"]))
+                texts.append(status_text.strip())
+            rows[-1].insert(-2, cell(" · ".join(texts)))
     labels2 = ["参照", "指标", "已收", "失败"] if zh else ["Control", "Metric", "Received", "Failures"]
     values = [
         report["control"],

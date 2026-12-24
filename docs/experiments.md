@@ -21,11 +21,25 @@
   "tolerances": {"recall": 0.01},
   "relative_tolerances": {"active_mae": 2},
   "null_metric": "zero_mae",
-  "min_null_wins": 2
+  "min_null_wins": 2,
+  "diagnostic_only": ["negative-control"],
+  "safeguards": [
+    {"name": "usable detection", "min_cases": 2,
+     "bounds": {"recall": 0.60}, "gain_pct": {"active_mae": -2}}
+  ]
 }
 ```
 
 数值只用于演示。在看结果前说明为什么这些阈值对任务有意义。`cases` 必须覆盖全部适用群体。不同输入信息或不同预测目标分开建表。`directions` 定义优化方向，`tolerances` 按指标原单位，`relative_tolerances` 按百分数。默认 `stage` 为 `exploration`，只接受一个种子。独立验证可以使用 `confirmation` 和预先固定的种子集合。
+
+## 保护关键群体
+
+整体误差改善可能掩盖关键时段的失败。`safeguards` 的每条规则要求同一批案例满足全部限制。上例要求两组同时达到召回率 0.60 和开启时误差相对恶化不超过 2%。若一个指标只在 A 组达标，另一个只在 B 组达标，则同时达标的组数为零。`diagnostic_only` 中的方法可以用于解释结果，不能自动晋级。设负对照时也请在计划里明确其名称。
+
+- `bounds` 使用原单位。方向为 `max` 时设下限，方向为 `min` 时设上限。边界值算通过。
+- `gain_pct` 设有利方向的最低相对改善百分数。以对照均值的绝对值为分母。分母为零时无法计算。
+- 同一案例先按预设种子取算术平均。任一受保护的指标在任一配对侧缺少值，结论为未齐。保留原分母，另外记录原因。
+- 结果页给出通过组数，`review.json` 逐项列出通过、未齐和未达标的组。请在看结果前写下所有限制。事后追加的检查需要单独保存并标为回顾性分析。
 
 ## 训练器接口
 

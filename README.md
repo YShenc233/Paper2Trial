@@ -95,6 +95,8 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 
 需要在现有 Python 项目中接入训练时，按[训练器接入指南](docs/bridge.md)用 `bind` 关联已核验的论文、方法、负对照和本地源码。`run_bound` 接收项目自己提供的训练函数，按有限批次运行，支持停止、续跑和失败留痕。
 
+如果整体成绩可能掩盖关键群体的失败，可以在[实验计划](docs/experiments.md#保护关键群体)里要求同一批案例同时满足多个阈值。示例包含只用于诊断的静默预测器。即便它在平均误差上占优，也不能进入复核。
+
 ## 边界
 
 - 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。

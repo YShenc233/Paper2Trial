@@ -239,3 +239,80 @@ def test_existing_decisions_are_untouched(tmp_path):
     with pytest.raises(ValueError, match="fresh"):
         packet(None, None, {"items": []}, tmp_path)
     assert path.read_text(encoding="utf8") == "saved" and not (tmp_path / "evidence.json").exists()
+
+
+def test_earlier_plan_pins_still_valid():
+    assert protocol().pin == "1e3f478fd3511e3b2fc78005c563b8aa7b18f6ef7e1faa0bb030c880f72e2cb8"
+
+
+def test_joint_support_rejects_disjoint_groups(tmp_path):
+    from paper2trial.views import export_review
+
+    p = replace(protocol(), safeguards=[dict(name="events", min_cases=1, bounds=dict(recall=0.8, rmse=17))])
+    assert p.pin != protocol().pin
+    rows = list(evidence(p))
+    assert review(p, rows)["methods"][0]["decision"] == "replicate"
+    for r in rows:
+        if r["method"] == "method":
+            if r["case"] == "home1":
+                r["metrics"]["recall"] = 0.79
+            else:
+                r["metrics"]["rmse"] = 17.1
+    report = review(p, rows)
+    m = report["methods"][0]
+    assert m["reasons"] == ["failed safeguard events"]
+    assert m["decision"] == "hold" and m["safeguards"][0]["passed"] == []
+    assert set(m["safeguards"][0]["problems"]) == set(p.cases)
+    export_review(report, tmp_path, lang="zh")
+    assert "events 0/2" in (tmp_path / "review.html").read_text("utf8")
+
+
+def test_joint_seed_average_incomplete_even_when_enough_pass():
+    p = replace(
+        protocol(),
+        seeds=[1, 42],
+        stage="confirmation",
+        relative_tolerances={},
+        safeguards=[dict(name="risk", min_cases=1, gain_pct=dict(rmse=-1))],
+    )
+    rows = list(evidence(p))
+    for r in rows:
+        if r["method"] == "method" and r["seed"] == 42:
+            r["metrics"]["rmse"] = 17.3
+    assert review(p, rows)["methods"][0]["safeguards"][0]["passed"] == p.cases
+    rows[0]["metrics"]["rmse"] = 0
+    other = next(r for r in rows if r["method"] == p.control and r["case"] == "home1" and r["seed"] == 42)
+    other["metrics"]["rmse"] = 0
+    m = review(p, rows)["methods"][0]
+    assert m["decision"] == "incomplete"
+    assert m["safeguards"][0]["incomplete"] == ["home1"]
+    assert m["safeguards"][0]["passed"] == ["home2"]
+    other["metrics"]["rmse"] = None
+    other["unavailable"] = {"rmse": "empty stratum"}
+    assert review(p, rows)["methods"][0]["decision"] == "incomplete"
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"safeguards": [{}]},
+        {"safeguards": [dict(name="R", min_cases=1)]},
+        {"safeguards": [dict(name="R", min_cases=True, bounds=dict(recall=1))]},
+        {"safeguards": [dict(name="R", min_cases=3, bounds=dict(recall=1))]},
+        {"safeguards": [dict(name="R", min_cases=1, bounds=dict(unknown=1))]},
+        {"safeguards": [dict(name="R", min_cases=1, bounds=dict(recall=float("nan")))]},
+        {"safeguards": [dict(name="R", min_cases=1, bounds=dict(recall=1))] * 2},
+        {"safeguards": [dict(name="R", min_cases=1, bounds=dict(recall=1), gain_pcnt={"mae": 1})]},
+        {"diagnostic_only": ["reference"]},
+        {"diagnostic_only": ["method", "method"]},
+    ],
+)
+def test_invalid_guard(invalid):
+    with pytest.raises(ValueError):
+        replace(protocol(), **invalid)
+
+
+def test_diagnostic_cannot_advance():
+    p = replace(protocol(), diagnostic_only=["method"])
+    item = review(p, evidence(p))["methods"][0]
+    assert item["wins"] == 2 and item["decision"] == "hold" and item["reasons"] == ["diagnostic only"]

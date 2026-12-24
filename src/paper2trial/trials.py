@@ -9,6 +9,8 @@ import math
 from pathlib import Path
 from statistics import mean, median, stdev
 
+from . import safeguards
+
 
 def digest(data):
     canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -40,6 +42,8 @@ class Plan:
         default_factory=lambda: ["train_id", "valid_id", "input", "target", "budget_id"]
     )
     note: str = ""
+    safeguards: list[dict] = field(default_factory=list)
+    diagnostic_only: list[str] = field(default_factory=list)
 
     def __post_init__(self):
         for values in (self.methods, self.cases, self.seeds, self.pairing):
@@ -79,9 +83,19 @@ class Plan:
                 if metric not in self.directions or not math.isfinite(bound) or bound < 0:
                     raise ValueError(f"Invalid tolerance {metric}")
 
+        safeguards.validate(self)
+
+    def definition(self):
+        """Preserve the canonical form of earlier plans without extra checks."""
+        spec = asdict(self)
+        for key in ("safeguards", "diagnostic_only"):
+            if not spec[key]:
+                del spec[key]
+        return spec
+
     @property
     def pin(self):
-        return digest(asdict(self))
+        return digest(self.definition())
 
     @property
     def budget_id(self):
@@ -236,6 +250,8 @@ def review(plan: Plan, rows):
                     reasons.append("incomplete " + metric)
                 elif median(values) < -cap:
                     reasons.append(f"regressed {metric} ({stat})")
+        issues, checks = safeguards.evaluate(plan, complete, method)
+        reasons.extend(issues)
         complete_matrix = full(primary) and not any(s.startswith("incomplete") for s in reasons)
         decision = "incomplete" if not complete_matrix else "hold" if reasons else "replicate"
         metric_summary = {}
@@ -258,6 +274,7 @@ def review(plan: Plan, rows):
                 metrics=metric_summary,
                 decision=decision,
                 reasons=reasons,
+                safeguards=checks,
             )
         )
     return {

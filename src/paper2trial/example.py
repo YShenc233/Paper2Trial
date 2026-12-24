@@ -1,6 +1,5 @@
 """Entirely synthetic evidence for an offline smoke test. No empirical claims."""
 
-from dataclasses import asdict
 import json
 from pathlib import Path
 
@@ -80,6 +79,8 @@ def demo(path, lang="en"):
         tolerances={"recall": 0.02},
         null_metric="null_mae",
         min_null_wins=2,
+        safeguards=[{"name": "activity", "min_cases": 2, "bounds": {"recall": 0.6}}],
+        diagnostic_only=["silent"],
     )
     rows = []
     for job in plan.jobs():
@@ -105,7 +106,7 @@ def demo(path, lang="en"):
                 "seconds": 3,
             }
         )
-    save_json(folder / "plan.json", asdict(plan))
+    save_json(folder / "plan.json", plan.definition())
     (folder / "records.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows), encoding="utf8")
     report = review(plan, rows)
     export_review(report, folder, lang=lang)
