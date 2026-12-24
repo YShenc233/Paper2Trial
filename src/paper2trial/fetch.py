@@ -56,6 +56,7 @@ def download(
     magic: bytes = b"",
     refresh: bool = False,
     session: requests.Session | None = None,
+    validate=None,
 ) -> Path:
     """Cache by URL and digest, rejecting HTML, redirects to HTTP and short transfers."""
     if urlsplit(url).scheme != "https" or urlsplit(url).username or urlsplit(url).query:
@@ -99,6 +100,8 @@ def download(
             sha = hasher.hexdigest()
             if expected and sha != expected:
                 raise ValueError("Digest differs from source manifest")
+            if validate is not None:
+                validate(temp)
             temp.replace(dest)
             save_json(
                 receipt,

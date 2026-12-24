@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import time
 
-from . import feeds, fetch
+from . import feeds, fetch, pmlr
 from .streams import scope
 
 
@@ -32,6 +32,7 @@ def sync(
     release="",
     catalog=None,
     journals=False,
+    proceedings=False,
     lists=False,
     archive=False,
     graph=False,
@@ -44,7 +45,7 @@ def sync(
     catalog = catalog or scope()
     if not years or any(not 1900 <= y <= 2100 for y in years):
         raise ValueError("Supply a non-empty range of publication years")
-    if not any((release, journals, lists, archive, graph, venue_ids)):
+    if not any((release, journals, lists, archive, graph, venue_ids, proceedings)):
         raise ValueError("Choose one or more sources")
     items = []
     report = {"started": int(time.time()), "years": sorted(years), "results": items}
@@ -96,6 +97,27 @@ def sync(
                     time.sleep(1)
     for venue_id in venue_ids:
         record("openreview/" + venue_id, lambda: feeds.openreview(data, venue_id, refresh=refresh))
+    if proceedings:
+        session = fetch.client()
+        venues = catalog.get("pmlr", {})
+        try:
+            volumes = pmlr.catalog(venues, session)
+        except Exception as error:
+            items.append({"part": "pmlr-index", "state": "failed", "error": type(error).__name__})
+        else:
+            for slug, label in venues.items():
+                if names and label not in names:
+                    continue
+                for year in sorted(years, reverse=True):
+                    tag = f"pmlr/{slug}/{year}"
+                    v = volumes.get((slug, year))
+                    if not v:
+                        items.append({"part": tag, "state": "not-listed"})
+                        continue
+                    record(
+                        tag, lambda: pmlr.snapshot(data, slug, year, v, session=session, refresh=refresh)
+                    )
+                    time.sleep(1)
     if journals:
         s = fetch.client()
         for year in sorted(years, reverse=True):

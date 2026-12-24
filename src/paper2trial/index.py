@@ -46,7 +46,7 @@ CREATE INDEX IF NOT EXISTS linked ON links(work);
 CREATE INDEX IF NOT EXISTS doi_lookup ON works(doi COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS repo_lookup ON links(repo);
 """
-PRIORITY = {"curated": 50, "openreview": 45, "crossref": 40, "copilot": 35, "dblp": 20}
+PRIORITY = {"curated": 50, "openreview": 45, "crossref": 40, "pmlr": 42, "copilot": 35, "dblp": 20}
 VERSION = "3"
 
 
@@ -151,6 +151,9 @@ def _import_pwc(db, path: Path) -> dict:
 
 
 def partitions(folder: Path, years: set[int], catalog: dict, additions=()):
+    from . import pmlr
+
+    yield from pmlr.partitions(folder, years, catalog.get("pmlr", {}))
     for path in sorted((folder / "paperlists").glob("*.json")):
         match = re.fullmatch(r"([a-z0-9_]+?)(20\d\d)\.json", path.name)
         if match and int(match[2]) in years and match[1] in catalog["copilot"]:

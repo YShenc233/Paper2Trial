@@ -192,6 +192,24 @@ ISSN = {
     "2398-9629": "Nature Sustainability",
     "2095-8099": "Engineering",
 }
+PMLR = {
+    name: name
+    for name in (
+        "ICML",
+        "AISTATS",
+        "UAI",
+        "COLT",
+        "ALT",
+        "AutoML",
+        "CoRL",
+        "CLeaR",
+        "ACML",
+        "L4DC",
+        "PGM",
+        "MLHC",
+        "CPAL",
+    )
+}
 COPILOT = {
     **CONFERENCES,
     "acmmm": "ACM MM",
@@ -208,6 +226,7 @@ def scope(path: Path | None = None) -> dict[str, dict[str, str]]:
         "journals": JOURNALS.copy(),
         "issn": ISSN.copy(),
         "copilot": COPILOT.copy(),
+        "pmlr": PMLR.copy(),
     }
     if path:
         custom = json.loads(path.read_text(encoding="utf8"))

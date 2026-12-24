@@ -22,10 +22,13 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 python -m pip install -e ".[links,semantic,topics]"
 paper2trial sync --years 2022:2026 --dblp 2026-12-01 --paperlists --pwc --codegraph
 paper2trial sync --years 2022:2026 --crossref
+paper2trial sync --years 2022:2026 --pmlr
 paper2trial index --years 2022:2026
 paper2trial embed --fetch-model --linked-only
 paper2trial scout profiles/nilm-scout.toml --semantic --audit --out reports/run1
 ```
+
+Use `--pmlr --venue ICML` for one series, or omit `--venue` to check all 13 supported [PMLR series](https://proceedings.mlr.press/). The reader matches the official volume label and meeting year, excluding similarly named workshops. It records the metadata year separately and stores the original BibTeX with a digest. Identical repeated keys collapse. Conflicting fields and malformed articles fail the update before replacement. Prefaces stay in the secondary lane. A missing volume means the catalogue had no exact match.
 
 Check `latest-sync.json` for provider failures. A release date selects an existing monthly snapshot. Refresh mutable feeds with `--refresh`. Index the full desired scope each time. The database reconciles partitions, while the original snapshots stay local. Once a new tagged release is available, download that release and rebuild. An omitted dataset can leave the active index.
 

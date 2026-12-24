@@ -91,6 +91,7 @@ def parser():
     c.add_argument("--dblp", default="", metavar="YYYY-MM-01")
     c.add_argument("--paperlists", action="store_true")
     c.add_argument("--crossref", action="store_true")
+    c.add_argument("--pmlr", action="store_true", help="Official PMLR conference volumes (meeting years)")
     c.add_argument("--openreview", action="append", default=[], metavar="VENUE_ID")
     c.add_argument("--pwc", action="store_true")
     c.add_argument("--codegraph", action="store_true")
@@ -211,6 +212,7 @@ def run(a):
             release=a.dblp,
             catalog=catalog,
             journals=a.crossref,
+            proceedings=a.pmlr,
             lists=a.paperlists,
             archive=a.pwc,
             graph=a.codegraph,
