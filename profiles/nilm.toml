@@ -1,0 +1,20 @@
+title = "Low-frequency appliance energy disaggregation"
+input = "One regularly sampled aggregate power series, offline observation window"
+target = "Dense per-appliance power in watts, including low-power states"
+unavailable = ["future windows", "test labels", "appliance submeter at inference", "high frequency current waveform", "target household labels"]
+outcomes = ["house-macro MAE", "RMSE", "activation F1", "on-state MAE", "absolute energy error"]
+context = "Separate a sparse appliance contribution from other simultaneous loads. Source clocks need not be aligned. Apparent and active power can differ."
+anchors = ["NILM", "energy disaggregation", "electricity disaggregation", "load disaggregation", "appliance disaggregation", "non intrusive load monitoring", "nonintrusive load monitoring", "non intrusive appliance load monitoring", "appliance level energy"]
+signals = ["time series", "time series classification", "electricity", "power consumption", "single channel source separation", "signal separation", "monaural", "smart meter", "smart meters", "load monitoring", "sensor time series"]
+penalties = ["image classification", "visual question answering", "high frequency current", "voltage and current waveforms", "photovoltaic power forecasting", "intrusive sensors", "voice conversion", "language modeling", "high frequency nilm"]
+block = ["non intrusive language modeling"]
+[methods]
+background = ["normalization", "non stationary", "non stationarity", "distribution shift", "trend decomposition", "detrending", "seasonal trend", "invariance"]
+separation = ["source separation", "blind separation", "mixture consistency", "speech separation", "denoising", "disaggregation", "disentanglement", "sparse coding"]
+timing = ["temporal alignment", "time warping", "weak alignment", "asynchronous", "change point detection", "event detection", "event localization", "temporal localization", "delay estimation"]
+missingness = ["missing values", "irregular sampling", "missing data", "sampling rate", "irregularly sampled", "multi resolution", "downsampling", "imputation"]
+robustness = ["domain generalization", "out of distribution", "domain adaptation", "test time adaptation", "covariate shift", "group robustness", "cross domain"]
+labels = ["weak supervision", "weakly supervised", "semi supervised", "self supervised", "few shot", "multiple instance learning", "label efficient", "limited labeled data"]
+uncertainty = ["conformal prediction", "uncertainty quantification", "prediction intervals", "calibration", "selective prediction", "probabilistic forecasting", "abstention"]
+efficiency = ["knowledge distillation", "model compression", "low latency", "edge devices", "on device", "quantization", "efficient inference"]
+architecture = ["state space models", "patching", "multiple scales", "time frequency", "multi scale", "wavelet", "multiscale", "decomposition", "frequency domain", "dilated convolutions"]

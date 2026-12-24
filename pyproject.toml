@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper2trial"
+version = "0.1.0"
+description = "Local paper and code discovery with falsifiable, paired research trials"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+readme = "README.md"
+dependencies = ["requests>=2.31,<3"]
+
+[project.optional-dependencies]
+links = ["pyarrow>=16,<26"]
+semantic = ["numpy>=1.26,<3", "tokenizers>=0.20,<0.23", "onnxruntime>=1.19,<2"]
+topics = ["bertopic>=0.17,<0.18", "scikit-learn>=1.4,<2", "umap-learn>=0.5.6,<0.7", "hdbscan>=0.8.38,<0.9", "threadpoolctl>=3.1"]
+dev = ["pytest>=8", "ruff>=0.8", "build>=1"]
+
+[project.scripts]
+paper2trial = "paper2trial.cli:main"
+
+[project.urls]
+Repository = "https://github.com/YShenc233/Paper2Trial"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 108
+target-version = "py311"

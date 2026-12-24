@@ -1,0 +1,96 @@
+# Paper2Trial
+
+**把论文线索变成能被推翻、复现和接手的实验。**
+
+[English](docs/english.md) · [来源与覆盖](docs/sources.md) · [实验协议](docs/experiments.md) · [AI 协作](docs/agent.md)
+
+Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工作，从多个来源核对代码，再把候选交给研究者和 AI 审阅。实验结果必须与预先登记的对照、样本和预算配对。分数用于安排阅读次序，无法预测投稿命中率。
+
+### 你能拿到什么
+
+| 要回答的问题 | 对应产物 |
+|---|---|
+| 哪些年份、期刊或分轨没有数据？ | `coverage.html` 与 `coverage.json` |
+| 哪些工作直接解决我的问题？ | `direct/papers.html` |
+| 哪些相邻领域有可迁移的机制？ | `candidates/papers.json`，含关键词、语义问题和来源 |
+| 哪些仓库可访问且有可识别的许可证？ | `licensed/papers.html`，附默认分支提交和检查时间 |
+| 哪些证据还缺原文或代码核验？ | `review/evidence.json` 与 `review/decisions.json` |
+| 方法真的更好吗？ | `review.html`、逐对结果和下一步核验建议 |
+
+## 两分钟跑通
+
+需要 Python 3.11 以上和启用 FTS5 的 SQLite。克隆后在仓库根目录运行。基础路径不需要账号或模型服务。
+
+```bash
+python -m pip install -e .
+python -m paper2trial --lang zh demo --out reports/demo
+```
+
+打开 `reports/demo/review.html`。示例数据完全合成，包含一个减少预测活动却丢失召回率的反例。所有表格可搜索、排序、离线打开。每次演示请使用新目录。
+
+## 建立自己的论文库
+
+先从一个来源开始。下面取 Paper Copilot 公开目录的单年 ICLR 文件，保留分轨与审稿状态。
+
+```bash
+paper2trial sync --years 2025 --paperlists --venue ICLR
+paper2trial index --years 2025
+paper2trial --lang zh rank --task profiles/nilm.toml --out reports/first
+```
+
+要扩展到多年的会议、期刊和代码关系，按需选择以下来源。DBLP 全量压缩文件超过 1 GB，解析和本地索引另需磁盘空间。首次同步包含多个大文件和分页请求。
+
+```bash
+python -m pip install -e ".[links,semantic,topics]"
+paper2trial sync --years 2022:2026 --dblp 2026-12-01 --paperlists --pwc --codegraph
+paper2trial sync --years 2022:2026 --crossref
+paper2trial index --years 2022:2026
+paper2trial --lang zh coverage --years 2022:2026 --out reports/library
+```
+
+`--years` 两端都计入。日期是可复现的发布示例。更新时选一个[已发布的月度快照](https://dblp.org/xml/release/)，在可变源加 `--refresh`。每次 `index` 都要给出想保留的完整年份范围和全部 `--add` 路径。旧快照仍在本地，索引只采用目录中月份最新的 DBLP 文件。查看 `latest-sync.json` 中的失败项，再看覆盖表。索引条数与主会录用篇数可能不同。
+
+## 从任务到 AI 审阅
+
+复制 [任务配置](profiles/nilm.toml)，写明推理输入、目标、不可见信息、近义词、风险词和允许迁移的机制。在 [检索配置](profiles/nilm-scout.toml) 中按独立科学问题列出查询。提供了另一个[传感器任务示例](profiles/sequence.toml)。
+
+```bash
+paper2trial --lang zh scout profiles/nilm-scout.toml --out reports/round-01
+paper2trial embed --fetch-model --linked-only
+paper2trial --lang zh scout profiles/nilm-scout.toml --semantic --audit --previous reports/round-01 --out reports/round-02
+```
+
+第一条命令运行离线证据整理。第二条下载固定版本的量化编码器，并只对有仓库线索的论文建向量索引。第三条按问题融合名次，检查有限数量的公开 GitHub 仓库并生成变更清单。首次审阅将未核实的许可证列为未知。仓库可读、作者身份、实现与论文一致、允许复用是四个独立判断。
+
+```bash
+paper2trial topics --years 2022:2026 --venue ICLR --require-abstract --limit 30000 --minimum 30 --out reports/topics
+paper2trial check reports/round-02/review
+```
+
+默认主题建模采用本地 MiniLM、UMAP、HDBSCAN 与 BERTopic。可加 `--features lsa` 使用词频和降维，或加 `--engine bertopic-centroid` 做预设簇数的规模化探索。保留噪声、年度分母和实际样本数。`--minimum 30` 只控制密度聚类的最小簇规模。跨年度比较应在同一模型和可比来源集合内进行。
+
+## 从审阅到实验
+
+```bash
+paper2trial plan reports/demo/plan.json --out reports/registration
+paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl --out reports/comparison
+```
+
+将 `jobs.json` 交给你自己的训练器，按[接口](docs/experiments.md)写出每次完整训练的记录。工具会拒绝测试集参与选型、重复条目、预算差异和没有解释的缺失值。候选只会收到复核、暂缓或未齐的结论。训练器需要自行保证实际划分和输入安全。
+
+## 边界
+
+- 工具没有内置定时任务。每次调用执行一轮有限工作。刷新同一数据目录时请避免并发写入。
+- 网络调用只用于显式同步、下载编码器、搜索公开代码或核对仓库。`--github-token-env` 可选读取当前进程的 `GITHUB_TOKEN`。不要把凭据写进配置。
+- 暂不自动执行论文仓库中的任何文件。人工或 AI 适配器必须说明预测时可见信息、实现差异、许可和负对照。
+- [MIT](LICENSE) 适用于本项目的原创实现。第三方论文、元数据、模型及仓库各自保留原有条款。不要公开本地缓存、私有记录或匿名评审材料。
+
+## 开发
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+ruff check src tests
+```
+
+测试使用离线合成样例，覆盖来源去重、分轨、分页、名次融合、许可证时效、错误回滚、重复试验、预算配对和泄露检查。语义单测需要 NumPy。

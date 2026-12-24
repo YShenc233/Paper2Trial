@@ -1,0 +1,75 @@
+# 把候选接到已有训练器
+
+## 先登记问题
+
+`demo` 会生成一个最小的 `plan.json` 和 `records.jsonl`。在真实研究中创建独立目录。使用新的数据版本、评价样本、选优规则或训练预算时，重新登记协议并保留旧版本。
+
+```json
+{
+  "question": "Can background suppression preserve sparse events?",
+  "hypothesis": "A local background estimate reduces false power during inactivity.",
+  "falsifier": "A recall drop or a worse active-state error vetoes promotion.",
+  "control": "base",
+  "methods": ["base", "local", "negative-control"],
+  "cases": ["group-a", "group-b"],
+  "seeds": [1],
+  "primary": "mae",
+  "directions": {"mae": "min", "recall": "max", "active_mae": "min"},
+  "budget": {"updates": 500, "batch": 64, "selection": "lowest inner valid MSE"},
+  "min_wins": 2,
+  "min_gain_pct": 2,
+  "tolerances": {"recall": 0.01},
+  "relative_tolerances": {"active_mae": 2},
+  "null_metric": "zero_mae",
+  "min_null_wins": 2
+}
+```
+
+数值只用于演示。在看结果前说明为什么这些阈值对任务有意义。`cases` 必须覆盖全部适用群体。不同输入信息或不同预测目标分开建表。`directions` 定义优化方向，`tolerances` 按指标原单位，`relative_tolerances` 按百分数。默认 `stage` 为 `exploration`，只接受一个种子。独立验证可以使用 `confirmation` 和预先固定的种子集合。
+
+## 训练器接口
+
+```bash
+paper2trial plan plan.json --out registration
+```
+
+每个 `jobs.json` 条目包含 `case`、`seed`、`method`、`split`、`plan` 和 `budget_id`。复制这些字段并按真实运行值填写其他字段。以下为接入你自己训练器时的示意代码。
+
+```python
+import json
+from pathlib import Path
+
+registration = json.loads(Path("registration/jobs.json").read_text(encoding="utf8"))
+for job in registration["jobs"]:
+    # Your implementation verifies the raw data and never opens a test loader.
+    result = train_and_validate(job, registration["definition"]["budget"])
+    record = {
+        **job,
+        "input": result.observable_contract,
+        "target": result.target_contract,
+        "train_id": result.training_block_digest,
+        "valid_id": result.validation_block_digest,
+        "test_read": result.test_was_read,
+        "status": "ok",
+        "seconds": result.wall_seconds_including_validation,
+        "metrics": result.metrics,
+        "unavailable": result.missing_reasons,
+    }
+    with open("records.jsonl", "a", encoding="utf8") as output:
+        output.write(json.dumps(record, allow_nan=False) + "\n")
+```
+
+`train_and_validate` 由本地可信代码实现。保存每项作业时也记录实际算力、源版本、训练步数和数据版本。多进程时按作业原子写入，汇总后再调用 `review`。失败记录带原有作业字段、明确的 `test_read`、`status=failed` 和 `reason`。暂停作业使用 `stopped`。缺失的指标设为 `null` 并写原因，未知不填零。
+
+```bash
+paper2trial review plan.json records.jsonl --out reports/comparison
+```
+
+## 判断规则
+
+- 独立核对是否存在输入或标签泄露。哈希验证依赖训练器如实提供字段。推荐在推理时打乱或替换标签，要求预测完全不变。正负样本必须一起进入评价。
+- 先在每个案例内对齐种子，再取均值。样本标准差采用自由度 1。每个案例的有向相对改善为 `100 × 有向差值 / |对照|`。越小越好的指标取对照减候选，越大越好的指标取候选减对照。分母为零时保留绝对差，拒绝填相对分数。
+- 保留完整分母、逐对结果、最差案例和缺失原因。对照和候选缺一项就不能作为完整比较。主指标可以整体变好而个别子组严重退化，必须检查每一行。
+- `replicate` 表示达到预设复核线。应在独立数据、同等优化机会、同样输入和合适强基线下验证。`hold` 表示收益不足或触发保护条件。`incomplete` 要补查缺失、失败或未定义的相对改善。
+- 单种子筛选不可估计跨种子稳定性。候选越多，越需要独立确认、报告尝试总数和多重比较风险。跨家庭结论以家庭为统计单位，时间序列按独立连续块评估。不要把重叠窗口当成独立重复。
+- 一轮结束后只保留必要的协议、指标、代码版本、失败说明和复现入口。临时权重先核实后续评估及恢复依赖。此工具没有删除权重或管理 GPU 的权限。

@@ -1,0 +1,15 @@
+task = "nilm.toml"
+years = [2022, 2023, 2024, 2025, 2026]
+questions = [
+  "Disaggregating individual appliances from a single low frequency aggregate electricity meter",
+  "Extracting sparse events with unknown durations from a single channel mixture under nonstationary background noise",
+  "Robust supervision for time series with uncertain event timing and misaligned labels",
+  "Domain generalization for multivariate time series with unseen subjects and sensor distribution shifts",
+  "Calibrated prediction intervals for dependent observations with uncertainty under distribution shift",
+  "Sampling resolution and missing values in irregular sensor time series"
+]
+limit = 120
+per_question = 5
+review_count = 15
+pool = 300
+audit_limit = 12

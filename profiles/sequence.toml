@@ -1,0 +1,12 @@
+title = "Sparse event detection from wearable sensors"
+input = "One or more sampled sensor streams"
+target = "Onsets and durations of short events"
+anchors = ["wearable sensors", "activity recognition", "inertial sensor", "temporal action localization"]
+signals = ["time series", "sensor data", "accelerometer"]
+penalties = ["video only", "medical imaging"]
+unavailable = ["test labels", "future events"]
+outcomes = ["event F1", "recall at a fixed false alarm rate", "latency"]
+[methods]
+boundaries = ["event detection", "change point", "event segmentation", "temporal localization"]
+transfer = ["domain generalization", "domain adaptation", "out of distribution"]
+sparsity = ["class imbalance", "rare events", "long tailed", "imbalanced", "weak supervision"]

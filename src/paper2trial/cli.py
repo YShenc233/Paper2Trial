@@ -1,0 +1,360 @@
+"""Command-line entry point. Only explicit data or audit commands contact a service."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import sys
+
+from . import __version__
+from .coverage import coverage
+from .fetch import save_json
+from .index import build, connect
+from .rank import Task, rank
+from .reviewer import check_decisions, packet, reflect
+from .streams import scope
+from .trials import Plan, review
+from .views import export_coverage, export_search, export_review
+
+
+def json_file(path):
+    return path.read_text(encoding="utf8")
+
+
+def data(path):
+    return json.loads(json_file(path))
+
+
+def years(text):
+    try:
+        parts = list(map(int, text.split(":")))
+        lo, hi = parts[0], parts[-1]
+        if len(parts) > 2 or not 1900 <= lo <= hi <= 2100:
+            raise ValueError
+        return tuple(range(lo, hi + 1))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("Use YEAR or START:END, inclusive") from error
+
+
+def parser():
+    root = argparse.ArgumentParser(prog="paper2trial", description=__doc__)
+    root.add_argument("--version", action="version", version=__version__)
+    root.add_argument("--home", type=Path, default=Path(".paper2trial"), help="Local state and snapshots")
+    root.add_argument("--lang", choices=["en", "zh"], default="en")
+    root.add_argument("--scope", type=Path, help="Custom JSON venue registry")
+    subs = root.add_subparsers(dest="command", required=True)
+
+    def cmd(name, help):
+        return subs.add_parser(name, help=help, description=help)
+
+    def timerange(c, required=False):
+        c.add_argument("--years", type=years, required=required, default=())
+
+    def venue(c):
+        c.add_argument(
+            "--venue", action="append", default=[], help="Repeat a canonical name to restrict scope"
+        )
+
+    def output(c):
+        c.add_argument("--out", type=Path, required=True)
+
+    def task(c, required=True):
+        c.add_argument("--task", type=Path, required=required, help="A TOML research contract")
+
+    def retrieval(c):
+        timerange(c)
+        venue(c)
+        task(c)
+        output(c)
+        c.add_argument("--code", choices=["any", "linked", "checked", "licensed"], default="any")
+        c.add_argument("--limit", type=int, default=100)
+
+    cmd("scope", "Show the registered bibliographic streams")
+    c = cmd("scout", "Run coverage, ranking, repository triage and reviewer handoff from a local index")
+    c.add_argument("profile", type=Path)
+    c.add_argument("--semantic", action="store_true")
+    c.add_argument("--audit", action="store_true", help="Contact GitHub for the bounded live audit")
+    c.add_argument("--github-token-env", action="store_true")
+    c.add_argument("--previous", type=Path)
+    output(c)
+    c = cmd("sync", "Refresh public metadata snapshots. Use --refresh for mutable partitions.")
+    timerange(c, True)
+    venue(c)
+    c.add_argument("--dblp", default="", metavar="YYYY-MM-01")
+    c.add_argument("--paperlists", action="store_true")
+    c.add_argument("--crossref", action="store_true")
+    c.add_argument("--openreview", action="append", default=[], metavar="VENUE_ID")
+    c.add_argument("--pwc", action="store_true")
+    c.add_argument("--codegraph", action="store_true")
+    c.add_argument("--refresh", action="store_true")
+    c = cmd(
+        "index", "Reconcile all inputs for a complete target range. Omitted partitions leave the index."
+    )
+    timerange(c, True)
+    c.add_argument(
+        "--add", type=Path, action="append", default=[], help="Curated JSONL; repeat on each update"
+    )
+    c.add_argument("--no-archives", action="store_true")
+    c = cmd("coverage", "Count coverage, ambiguous identifiers and repository evidence")
+    timerange(c, True)
+    output(c)
+    c = cmd("rank", "Find paper and repository leads using explicit rules and FTS5")
+    retrieval(c)
+    c.add_argument("--lane", choices=["direct", "transfer", "both"], default="both")
+    c.add_argument("--pool", type=int, default=20000)
+    c.add_argument("--per-method", type=int, default=0)
+    c.add_argument("--include-secondary", action="store_true")
+    c = cmd("embed", "Build or refresh the optional local semantic index")
+    timerange(c)
+    venue(c)
+    c.add_argument("--threads", type=int, default=4)
+    c.add_argument("--fetch-model", action="store_true")
+    c.add_argument("--linked-only", action="store_true")
+    c = cmd("hybrid", "Fuse keyword and semantic ranks; each prompt receives its own search")
+    retrieval(c)
+    c.add_argument("--prompt", action="append", required=True)
+    c.add_argument("--per-question", type=int, default=0)
+    c.add_argument("--threads", type=int, default=4)
+    c.add_argument("--pool", type=int, default=250)
+    c = cmd("topics", "Cluster a bounded local corpus and report noise, assignments and year shares")
+    timerange(c)
+    venue(c)
+    task(c, False)
+    output(c)
+    c.add_argument("--engine", choices=["bertopic", "bertopic-centroid", "kmeans"], default="bertopic")
+    c.add_argument("--features", choices=["minilm", "lsa"], default="minilm")
+    c.add_argument("--limit", type=int, default=5000)
+    c.add_argument("--minimum", type=int, default=30)
+    c.add_argument("--clusters", type=int, default=30)
+    c.add_argument("--seed", type=int, default=42)
+    c.add_argument("--threads", type=int, default=4)
+    c.add_argument("--title-only", action="store_true")
+    c.add_argument("--require-abstract", action="store_true")
+    for name, help in (
+        ("audit", "Check public repo status, license label and default branch revision"),
+        ("find-code", "Send a bounded list of published titles to GitHub for repository discovery"),
+    ):
+        c = cmd(name, help)
+        c.add_argument("--papers", type=Path, required=True)
+        c.add_argument("--limit", type=int, default=10)
+        c.add_argument(
+            "--github-token-env", action="store_true", help="Read GITHUB_TOKEN from this process"
+        )
+        if name == "audit":
+            c.add_argument("--refresh", action="store_true")
+        output(c)
+    c = cmd("packet", "Prepare a local human or AI review packet")
+    task(c)
+    c.add_argument("--papers", type=Path, required=True)
+    c.add_argument("--limit", type=int, default=20)
+    c.add_argument("--include-abstract", action="store_true")
+    output(c)
+    c = cmd("check", "Validate decisions bound to a particular evidence packet")
+    c.add_argument("folder", type=Path)
+    c = cmd("plan", "Create a fixed control-by-case-by-seed job list")
+    c.add_argument("plan", type=Path)
+    output(c)
+    c = cmd("review", "Verify paired trial results and produce a readable report plus reflection JSON")
+    c.add_argument("plan", type=Path)
+    c.add_argument("records", type=Path)
+    output(c)
+    c = cmd("demo", "Exercise retrieval and a paired comparison using synthetic in-memory records")
+    output(c)
+    return root
+
+
+def run(a):
+    mode = a.command
+    root = a.home
+    catalog = scope(a.scope)
+    if mode == "scope":
+        return catalog
+    if mode == "sync":
+        from .sync import sync
+
+        r = sync(
+            root,
+            a.years,
+            release=a.dblp,
+            catalog=catalog,
+            journals=a.crossref,
+            lists=a.paperlists,
+            archive=a.pwc,
+            graph=a.codegraph,
+            venue_ids=a.openreview,
+            names=a.venue,
+            refresh=a.refresh,
+        )
+        return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "demo":
+        from .example import demo
+
+        return demo(a.out, a.lang)
+    if mode == "check":
+        accepted = check_decisions(data(a.folder / "evidence.json"), data(a.folder / "decisions.json"))
+        return {"adapters": [x["adapter"] for x in accepted], "executed": False}
+    if mode == "plan":
+        p = Plan.read(a.plan)
+        if (a.out / "jobs.json").exists():
+            raise ValueError("Preserve the registered matrix. Choose a new plan directory.")
+        save_json(a.out / "jobs.json", {"pin": p.pin, "definition": data(a.plan), "jobs": list(p.jobs())})
+        return {"pin": p.pin, "jobs": len(p.methods) * len(p.seeds) * len(p.cases)}
+    if mode == "review":
+        p = Plan.read(a.plan)
+        rows = (json.loads(line) for line in json_file(a.records).splitlines() if line.strip())
+        report = review(p, rows)
+        export_review(report, a.out, lang=a.lang)
+        save_json(a.out / "reflection.json", reflect(report))
+        return {
+            "received": report["received"],
+            "expected": report["expected"],
+            "failed": len(report["failures"]),
+            "decisions": dict(Counter(x["decision"] for x in report["methods"])),
+        }
+    db = connect(root / "library.sqlite3")
+    try:
+        if mode == "scout":
+            from .workflow import scout
+
+            if a.github_token_env and not os.environ.get("GITHUB_TOKEN"):
+                raise ValueError("GITHUB_TOKEN is unset")
+            return scout(
+                db,
+                root,
+                a.profile,
+                a.out,
+                lang=a.lang,
+                semantic=a.semantic,
+                online=a.audit,
+                token=os.environ.get("GITHUB_TOKEN") if a.github_token_env else None,
+                catalog=catalog,
+                previous=a.previous,
+            )
+        if mode == "index":
+            return build(
+                db,
+                root / "snapshots",
+                set(a.years),
+                catalog=catalog,
+                additions=a.add,
+                archive=not a.no_archives,
+            )
+        if mode == "coverage":
+            result = coverage(db, years=a.years, catalog=catalog)
+            export_coverage(result, a.out, lang=a.lang)
+            return result["totals"]
+        if mode in ("rank", "hybrid"):
+            t = Task.read(a.task)
+            params = dict(limit=a.limit, code=a.code, years=a.years, venues=a.venue, pool=a.pool)
+            if mode == "rank":
+                result = rank(
+                    db,
+                    t,
+                    lane=a.lane,
+                    per_method=a.per_method,
+                    include_secondary=a.include_secondary,
+                    **params,
+                )
+            else:
+                from .semantic import hybrid
+
+                result = hybrid(
+                    db, root, t, a.prompt, threads=a.threads, per_question=a.per_question, **params
+                )
+            export_search(result, a.out, lang=a.lang)
+            return {"examined": result["examined"], "returned": len(result["items"])}
+        if mode == "embed":
+            from .semantic import embed
+
+            return embed(
+                db,
+                root,
+                fetch=a.fetch_model,
+                threads=a.threads,
+                years=a.years,
+                venues=a.venue,
+                code_only=a.linked_only,
+            )
+        if mode == "topics":
+            from .topics import cluster, corpus, export
+
+            seen, rows = corpus(
+                db,
+                task=Task.read(a.task) if a.task else None,
+                limit=a.limit,
+                seed=a.seed,
+                venues=a.venue,
+                years=a.years,
+                require_abstract=a.require_abstract,
+            )
+            result = cluster(
+                rows,
+                root,
+                engine=a.engine,
+                features=a.features,
+                minimum=a.minimum,
+                clusters=a.clusters,
+                seed=a.seed,
+                threads=a.threads,
+                title_only=a.title_only,
+            )
+            result.update(eligible=seen, years=a.years, venues=a.venue, require_abstract=a.require_abstract)
+            export(result, a.out)
+            return {
+                "used": len(rows),
+                "eligible": seen,
+                "assigned_topics": sum(not x["noise"] for x in result["topics"]),
+                "noise": result["noise_count"],
+            }
+        if mode == "packet":
+            return packet(
+                db, Task.read(a.task), data(a.papers), a.out, a.limit, include_abstract=a.include_abstract
+            )
+        if mode in ("find-code", "audit"):
+            from .repositories import audit, find_links, github
+
+            if a.github_token_env and not os.environ.get("GITHUB_TOKEN"):
+                raise ValueError("GITHUB_TOKEN is unset")
+            session = github(os.environ.get("GITHUB_TOKEN") if a.github_token_env else None)
+            rows = data(a.papers)["items"]
+            # Do not let a supplied report replace bibliographic evidence.
+            from .rank import code_options
+
+            fresh = []
+            for item in rows:
+                row = db.execute(
+                    "SELECT * FROM works WHERE work=? AND status IN ('accepted','journal','indexed')",
+                    (item["work"],),
+                ).fetchone()
+                if not row or row["title"] != item["title"]:
+                    raise ValueError("Search no longer matches the index")
+                fresh.append(dict(row) | {"repositories": code_options(db, row["work"])})
+            if mode == "audit":
+                slugs = [r["repo"] for x in fresh for r in x["repositories"]]
+                result = audit(db, slugs, session=session, max_repos=a.limit, refresh=a.refresh)
+                save_json(a.out / "audit.json", result)
+                return {"checked": len(result["checked"]), "errors": len(result["failed"])}
+            result = find_links(db, fresh, session=session, max_papers=a.limit)
+            save_json(a.out / "discovery.json", result)
+            return {
+                "found": len(result["found"]),
+                "searched": result["searched"],
+                "errors": len(result["errors"]),
+            }
+        raise ValueError("Unknown command")
+    finally:
+        db.close()
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    try:
+        result = run(args)
+    except (ValueError, KeyError, OSError, ImportError) as exc:
+        print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 1 if result.get("errors") else 0
