@@ -354,6 +354,12 @@ def parser():
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
     output(c)
+    c = cmd("lineage", "Join reviewed papers to archived validation trials and recompute their screens")
+    c.add_argument("inventory", type=Path)
+    c.add_argument(
+        "--root", type=Path, help="Base for relative inventory paths, default inventory directory"
+    )
+    output(c)
     c = cmd("ceiling", "Check if fixed error bounds rule out a planned improvement")
     c.add_argument("spec", type=Path)
     output(c)
@@ -573,6 +579,13 @@ def run(a):
         result = compare_inventories(read(a.previous), read(a.current))
         write_changes(result, a.out, a.lang)
         return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
+    if mode == "lineage":
+        from .lineage import build as build_lineage, export as write_lineage
+        from .populations import read
+
+        result = build_lineage(read(a.inventory), a.root or a.inventory.parent)
+        write_lineage(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
     if mode == "ceiling":
         from .ceiling import assess as check_ceiling, export as write_ceiling
         from .populations import read

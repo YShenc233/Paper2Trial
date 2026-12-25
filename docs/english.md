@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Trace a paper to a trial.** Run `paper2trial lineage inventory.json --out reports/lookup` on a [local inventory](lineage.md). The two searchable pages separate candidate experiments from uses as controls or ablations. The JSON maps paper IDs to exact review cards and registered methods. Multiple reviews of one packet are allowed, but one review must cover all cited cards of a run. Validation decisions are recomputed from the recorded matrix. Missing jobs and interruptions stay visible. Check additional scientific criteria separately. The index checks archived receipts only and never executes or verifies the current trainer.
+
 **Research ahead of training.** Prepare independent falsifiable comparisons while a finite batch runs. Count only accepted, detached jobs toward unattended time. Review compact results at intervals and prioritize new reading from the most informative failure. At or below the user's reserve, stop AI work and leave the approved training queue running.
 
 Run `paper2trial queue examples/queue.json --replay --out reports/queue` for an offline example. For a live assessment, supply a fresh UTC observation, the remaining and reserved percentages and a FIFO snapshot, then omit `--replay`. A missing, future or expired observation suspends research. Always honor `stop_research`. Check quota again before spending. The command estimates when a worker becomes free and when each pool finishes under two concurrent wall-time scenarios. It neither launches jobs nor accesses a quota service. See the [schema and handoff](queue.md).
