@@ -20,6 +20,8 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 
 [Audit timed operations](efficiency.md#device-timing-audit) against a pinned benchmark grid. Compare serialized calls on one device separately from concurrent training wall time. Missing or overlapping rounds remain visible.
 
+[Check process isolation](isolation.md#replay-and-process-isolation) with independent serial and concurrent TRAIN replays. Detect cross-instance parameter sharing and withhold throughput comparisons when evidence disagrees.
+
 [Repository-first discovery](trace.md#repository-first-discovery) checks public README and source paths at pinned commits. Inspect leads, mentions and name collisions separately.
 
 [Dual retrieval](blindspots.md#dual-retrieval) keeps titles missed by one ranking and separates incomplete abstract coverage from rank changes.
