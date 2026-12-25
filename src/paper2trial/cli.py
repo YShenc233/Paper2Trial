@@ -173,6 +173,16 @@ def parser():
         if name == "audit":
             c.add_argument("--refresh", action="store_true")
         output(c)
+    c = cmd("trace-code", "Cross-check local papers against public GitHub projects at pinned commits")
+    c.add_argument("--papers", type=Path, required=True)
+    c.add_argument(
+        "--query", action="append", default=[], help="Public project keywords sent to GitHub, repeatable"
+    )
+    c.add_argument("--repo", action="append", default=[], help="Explicit public owner/name, repeatable")
+    c.add_argument("--pages", type=int, default=1)
+    c.add_argument("--limit", type=int, default=10)
+    c.add_argument("--github-token-env", action="store_true", help="Use GITHUB_TOKEN only for GitHub")
+    output(c)
     c = cmd("packet", "Prepare a local human or AI review packet")
     task(c)
     c.add_argument("--papers", type=Path, required=True)
@@ -574,7 +584,7 @@ def run(a):
             return packet(
                 db, Task.read(a.task), data(a.papers), a.out, a.limit, include_abstract=a.include_abstract
             )
-        if mode in ("find-code", "audit"):
+        if mode in ("find-code", "audit", "trace-code"):
             from .repositories import audit, find_links, github
 
             if a.github_token_env and not os.environ.get("GITHUB_TOKEN"):
@@ -593,6 +603,20 @@ def run(a):
                 if not row or row["title"] != item["title"]:
                     raise ValueError("Search no longer matches the index")
                 fresh.append(dict(row) | {"repositories": code_options(db, row["work"])})
+            if mode == "trace-code":
+                from .trace import export as save_trace, summary, trace
+
+                report = trace(
+                    fresh,
+                    queries=a.query,
+                    repos=a.repo,
+                    limit=a.limit,
+                    pages=a.pages,
+                    session=session,
+                    progress=lambda state: save_json(a.out / "trace.json", state),
+                )
+                save_trace(report, a.out, lang=a.lang)
+                return summary(report)
             if mode == "audit":
                 slugs = [r["repo"] for x in fresh for r in x["repositories"]]
                 result = audit(db, slugs, session=session, max_repos=a.limit, refresh=a.refresh)

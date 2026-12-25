@@ -14,6 +14,7 @@ Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工�
 | 哪些工作直接解决我的问题？ | `direct/papers.html` |
 | 哪些相邻领域有可迁移的机制？ | `candidates/papers.json`，含关键词、语义问题和来源 |
 | 哪些仓库可访问且有可识别的许可证？ | `licensed/papers.html`，附默认分支提交和检查时间 |
+| 仓库实现了这篇论文，还是仅仅引用了它？ | [反查提交、README 和源码路径](docs/trace.md)，分开处理线索、提及与同名 |
 | 哪些证据还缺原文或代码核验？ | `review/evidence.json` 与 `review/decisions.json` |
 | 有哪些可迁移的主题？ | `topics.html` 可检索年度占比、分母和论文样例 |
 | 快速子集是否漏掉设备更换或其他时期？ | [按时期核查抽样和建议名单](docs/eras.md)，离线 HTML 和 JSON |
