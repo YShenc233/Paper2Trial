@@ -18,6 +18,8 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 
 [Review a code queue](triage.md#reading-queue) across renamed repositories and pinned commits. A manual judgment belongs to one paper and one revision.
 
+[Audit timed operations](efficiency.md#device-timing-audit) against a pinned benchmark grid. Compare serialized calls on one device separately from concurrent training wall time. Missing or overlapping rounds remain visible.
+
 [Repository-first discovery](trace.md#repository-first-discovery) checks public README and source paths at pinned commits. Inspect leads, mentions and name collisions separately.
 
 [Dual retrieval](blindspots.md#dual-retrieval) keeps titles missed by one ranking and separates incomplete abstract coverage from rank changes.

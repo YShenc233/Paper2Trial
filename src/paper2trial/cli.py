@@ -263,6 +263,11 @@ def parser():
     c.add_argument("--tail-steps", type=int, default=1)
     c.add_argument("--arm", action="append")
     output(c)
+    c = cmd("efficiency", "Seal a TRAIN timing design or audit measurements against its pin")
+    c.add_argument("spec", type=Path, help="Design or sealed plan JSON")
+    c.add_argument("--observations", type=Path)
+    c.add_argument("--pin")
+    output(c)
     c = cmd("spans", "Compare duration, request count and label support on a TRAIN calendar")
     c.add_argument("calendar", type=Path)
     c.add_argument("--propose", type=int, metavar="SEED", help="Couple uniform requests across widths")
@@ -364,6 +369,19 @@ def run(a):
             question=a.question,
         )
         triage.export(result, a.out, a.lang)
+        return {"pin": result["pin"], **result["summary"]}
+    if mode == "efficiency":
+        from . import efficiency
+
+        design = efficiency.read(a.spec)
+        if (a.observations is None) != (a.pin is None):
+            raise ValueError("Supply observations and the original plan pin together")
+        if a.observations is None:
+            plan = efficiency.seal(design)
+            efficiency.export(plan, a.out, lang=a.lang)
+            return {"pin": plan["pin"], "cells": len(design["cells"])}
+        result = efficiency.audit(design, efficiency.read(a.observations), pin=a.pin)
+        efficiency.export(design, a.out, report=result, lang=a.lang)
         return {"pin": result["pin"], **result["summary"]}
     if mode == "spans":
         from . import spans
