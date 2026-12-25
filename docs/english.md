@@ -49,6 +49,10 @@ The [ACL Anthology](https://aclanthology.org/info/development/) reader ingests m
 
 Inspect `latest-sync.json` and per-file receipts. A failed refresh leaves the last good partition usable. Separate storage roots keep two revisions available. Rebuild for the entire comparison period after updating. These readers establish bibliographic inclusion. They do not certify peer-review decisions, repository ownership, a license or runnable code.
 
+## Prepare a review from annotated code
+
+Use [handoff](handoff.md#offline-handoff) to keep a paper, a pinned implementation, the inspected line range and the new task together. It writes an offline reading report and fresh decision cards. Every card starts unapproved.
+
 ## Check for publication notices
 
 Download a version of [Retraction Watch via Crossref](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) and record its date and revision. The command reads the local CSV and the existing catalog without network access.

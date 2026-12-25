@@ -60,6 +60,13 @@ def packet(db, task: Task, results, target: Path, limit=20, *, include_abstract=
         if include_abstract:
             paper["abstract"] = item["abstract"]
         selected.append(paper)
+    return write_packet(task, selected, target)
+
+
+def write_packet(task, selected, target: Path):
+    """Create a task-bound review without carrying approvals from other tasks."""
+    if target.exists() and any(target.iterdir()):
+        raise ValueError("Use a fresh directory to preserve evidence and decisions")
     package = {
         "task": asdict(task),
         "evidence": selected,
@@ -80,7 +87,7 @@ def packet(db, task: Task, results, target: Path, limit=20, *, include_abstract=
             matched_ablation="",
             falsifier="",
             nearest_prior_art=[],
-            source_line_references=[],
+            source_line_references=list(x.get("reviewed_lines", [])),
             license_review="pending",
             adapter="",
             decision="unreviewed",
@@ -174,6 +181,9 @@ def check_decisions(package, decisions):
                 or not all(isinstance(value, str) and value.strip() for value in values)
             ):
                 raise ValueError("Incomplete source, input or prior-art evidence")
+        cited = by_key[work].get("reviewed_lines")
+        if cited is not None and not set(cited).intersection(card["source_line_references"]):
+            raise ValueError("Cite a reviewed line range for this paper")
         if unavailable.intersection(x.casefold().strip() for x in card["required_observations"]):
             raise ValueError("An unavailable observable is required")
         if card.get("unsupported_assumptions"):
@@ -200,6 +210,8 @@ def check_decisions(package, decisions):
                 for k in ("license_evidence", "attribution")
             ):
                 raise ValueError("Missing license evidence or attribution")
+            if cited is not None and repo.get("reviewed_url") not in card["source_line_references"]:
+                raise ValueError("The reviewed citation must match the adapted revision")
             if not repo.get("checked") or not 0 <= time.time() - repo["checked"] <= 30 * 86400:
                 raise ValueError("Recheck stale repository metadata")
         accepted.append(card)

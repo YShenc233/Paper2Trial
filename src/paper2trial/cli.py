@@ -198,6 +198,14 @@ def parser():
     c.add_argument("--notes", type=Path, help="Optional task-specific judgments for exact revisions")
     c.add_argument("--question", type=int, help="Restrict to one question in a blindspots report")
     output(c)
+    c = cmd("handoff", "Prepare task-bound reviews from pinned, annotated code leads")
+    task(c)
+    c.add_argument("--queue", type=Path, required=True, help="Reviewed triage.json")
+    c.add_argument("--pin", required=True, help="Previously recorded triage pin")
+    c.add_argument("--watch", type=Path, required=True, help="Local Crossref Retraction Watch CSV")
+    c.add_argument("--lane", choices=["direct", "transfer", "both"], default="both")
+    c.add_argument("--limit", type=int, default=20)
+    output(c)
     c = cmd("trace-code", "Cross-check local papers against public GitHub projects at pinned commits")
     c.add_argument("--papers", type=Path, required=True)
     c.add_argument(
@@ -429,6 +437,20 @@ def run(a):
             "eligible": sealed["eligible"],
             "analysis": audit["pin"] if audit else None,
         }
+    if mode == "handoff":
+        from . import handoff
+
+        return handoff.run(
+            root / "library.sqlite3",
+            data(a.queue),
+            a.pin,
+            Task.read(a.task),
+            a.watch,
+            a.out,
+            lang=a.lang,
+            lane=a.lane,
+            limit=a.limit,
+        )
     if mode == "notices":
         from . import notices
 
