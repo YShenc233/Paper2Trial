@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "question": "Which groups have advance notice?",
+  "candidate": "level",
+  "reference": "base",
+  "metric": "error",
+  "direction": "min",
+  "seed": 1,
+  "budget": "equal requests",
+  "cases": [
+    {
+      "id": "item1",
+      "group": "group1",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "item2",
+      "group": "group2",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "id": "item3",
+      "group": "group3",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ],
+  "observations": [
+    {
+      "case": "item1",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "enabled": false,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item1",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "enabled": false,
+      "method": "level",
+      "score": 5,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item1",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "enabled": true,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item1",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "enabled": true,
+      "method": "level",
+      "score": 2,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item2",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "enabled": false,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item2",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "enabled": false,
+      "method": "level",
+      "score": 3,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item2",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "enabled": true,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item2",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "enabled": true,
+      "method": "level",
+      "score": 5,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item3",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "enabled": false,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item3",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "enabled": false,
+      "method": "level",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item3",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "enabled": true,
+      "method": "base",
+      "score": 4,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "item3",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "enabled": true,
+      "method": "level",
+      "score": 3,
+      "budget": "equal requests",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    }
+  ]
+}

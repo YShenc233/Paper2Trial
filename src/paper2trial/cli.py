@@ -354,6 +354,10 @@ def parser():
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
     output(c)
+    c = cmd("allocation", "Bound paired gains at every group coverage level")
+    c.add_argument("spec", type=Path)
+    c.add_argument("--count", action="store_true", help="Count exact wins and ties for up to 30 groups")
+    output(c)
     c = cmd("lineage", "Join reviewed papers to archived validation trials and recompute their screens")
     c.add_argument("inventory", type=Path)
     c.add_argument(
@@ -579,6 +583,13 @@ def run(a):
         result = compare_inventories(read(a.previous), read(a.current))
         write_changes(result, a.out, a.lang)
         return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
+    if mode == "allocation":
+        from .allocation import analyze as analyze_allocation, export as write_allocation
+        from .populations import read
+
+        result = analyze_allocation(read(a.spec), count=a.count)
+        write_allocation(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
     if mode == "lineage":
         from .lineage import build as build_lineage, export as write_lineage
         from .populations import read
