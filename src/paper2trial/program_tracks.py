@@ -1,4 +1,4 @@
-"""Machine-readable evidence from six public 2026 conference programs.
+"""Machine-readable evidence from public 2026 conference programs.
 
 Only titles, abstracts, tracks and identifiers cross the cache boundary.
 A schedule attests to a listing. Only explicit acceptance lists confer
@@ -11,10 +11,13 @@ from html import unescape
 import json
 import re
 
-from . import conference_lists
+from . import conference_lists, program_sessions
 from .sources import Record, norm
 
 PAGES = {
+    "mobicom": "https://www.sigmobile.org/mobicom/2026/accepted.html",
+    "bigdataconf": "https://bigdataieee.org/BigData2026/program/schedule/",
+    "acml": "https://www.acml-conf.org/2026/program/sessions.html?v=20261215",
     "corl": "https://2026.corl.org/program/accepted-papers",
     "icdm": "https://icdm2026.neu.edu.cn/DetailedSessions/list.htm",
     "icse": "https://conf.researchr.org/track/icse-2026/icse-2026-research-track",
@@ -25,6 +28,15 @@ PAGES = {
 MM_PROGRAM = "https://2026.acmmm.org/site/technical-programme.html"
 CIKM_PREFIX = {"FULL": "cfp", "SHORT": "csp", "APPLIED": "cap", "RESOURCE": "crp", "DEMO": "cde"}
 SIZES = {
+    "mobicom": {"Summer Round": 29, "Winter Round": 59},
+    "acml": {"Conference": 114},
+    "bigdataconf": {
+        "main regular": 129,
+        "main short": 78,
+        "main demo": 6,
+        "industry regular": 24,
+        "industry short": 6,
+    },
     "corl": {"poster": 594, "oral and poster": 21, "spotlight and poster": 72},
     "icdm": {"research long": 127, "research short": 114, "applied long": 41, "applied short": 42},
     "icse": {"Research Track": 321},
@@ -137,7 +149,9 @@ def _mm(s):
 
 
 def status(slug, track):
-    if slug in {"automl", "icse", "corl"}:
+    if slug == "bigdataconf" and track not in {"main regular", "main short"}:
+        return "secondary"
+    if slug in {"automl", "icse", "corl", "mobicom"}:
         return "accepted"
     if slug == "cikm" and track in {"RESOURCE", "DEMO"}:
         return "secondary"
@@ -163,7 +177,11 @@ def checked(rows, slug):
         doi, forum = obj["doi"], obj["forum"]
         if track not in SIZES[slug]:
             raise ValueError("Unexpected track")
+        bigdata_id = "N" if track.startswith("industry") else "SP" if track == "main demo" else "BigD"
         patterns = {
+            "mobicom": r"[a-f0-9]{64}",
+            "acml": r"[1-9][0-9]{0,4}",
+            "bigdataconf": bigdata_id + r"[1-9][0-9]{0,5}",
             "corl": r"[A-Za-z0-9]{10}",
             "icdm": r"DM[1-9][0-9]{2,3}",
             "icse": r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",
@@ -178,7 +196,7 @@ def checked(rows, slug):
                 raise ValueError("Invalid CIKM DOI or abstract")
         elif doi:
             raise ValueError("Unexpected DOI")
-        if slug == "automl":
+        if slug in {"automl", "acml"}:
             if not re.fullmatch(r"[0-9a-zA-Z_-]{10}", forum):
                 raise ValueError("Invalid forum")
         elif slug == "corl":
@@ -186,7 +204,9 @@ def checked(rows, slug):
                 raise ValueError("Poster does not match its forum")
         elif forum:
             raise ValueError("Unexpected forum")
-        if slug in {"icse", "automl", "corl", "icdm"} and obj["abstract"]:
+        if slug == "mobicom" and sha256(obj["title"].encode()).hexdigest() != key:
+            raise ValueError("MobiCom title fingerprint mismatch")
+        if slug not in {"mm", "cikm"} and obj["abstract"]:
             raise ValueError("Unexpected abstract")
         ext = doi or forum or key
         title = norm(obj["title"])
@@ -211,11 +231,19 @@ def parse(buf, slug):
         if "</html>" not in text.lower():
             raise ValueError("Truncated conference page")
     pin = sha256(buf).hexdigest()
-    if slug in {"icdm", "corl"}:
-        roster = {"icdm": conference_lists.icdm, "corl": conference_lists.corl}[slug]
+    sessions = {
+        "acml": program_sessions.acml,
+        "mobicom": program_sessions.mobicom,
+        "bigdataconf": program_sessions.bigdataconf,
+    }
+    if slug in sessions or slug in {"icdm", "corl"}:
+        if slug in sessions:
+            items = sessions[slug](text)
+        else:
+            roster = {"icdm": conference_lists.icdm, "corl": conference_lists.corl}[slug]
+            items = roster(text, SIZES[slug])
         entries = [
-            dict(row(key, track, title, forum=forum), page_sha256=pin)
-            for key, track, title, forum in roster(text, SIZES[slug])
+            dict(row(key, track, title, forum=forum), page_sha256=pin) for key, track, title, forum in items
         ]
         return checked(entries, slug)
     parser = {"icse": _icse, "automl": _automl, "mm": _mm, "cikm": _cikm}[slug]

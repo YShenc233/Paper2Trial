@@ -114,7 +114,7 @@ def parser():
     c.add_argument(
         "--programs",
         action="store_true",
-        help="Official 2026 programs for ICSE, AutoML, ACM MM, CIKM, CoRL, ICDM, BMVC, ICASSP and RecSys",
+        help="Reviewed 2026 programs and Crossref conference volumes. See docs/editions.md",
     )
     c.add_argument("--rss", action="store_true", help="Robotics: Science and Systems official volumes")
     c.add_argument("--openreview", action="append", default=[], metavar="VENUE_ID")

@@ -126,7 +126,7 @@ def sync(
                     time.sleep(1)
     if programs:
         session = fetch.client()
-        conf = catalog.get("conf", {})
+        conf = annual.venues(catalog)
         for slug in sorted({key for key, _ in annual.PROGRAMS} & set(conf)):
             if names and conf[slug] not in names:
                 continue

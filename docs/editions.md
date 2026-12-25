@@ -13,6 +13,7 @@
 ```bash
 paper2trial sync --years 2026 --programs
 paper2trial sync --years 2026 --programs --venue CoRL --venue ICDM
+paper2trial sync --years 2026 --programs --venue ACML --venue SmartGridComm --venue SDM
 paper2trial index --years 2022:2026
 paper2trial --lang zh coverage --years 2022:2026 --out coverage
 ```
@@ -29,6 +30,23 @@ paper2trial --lang zh coverage --years 2022:2026 --out coverage
 * [AutoML 2026](https://2026.automl.cc/accepted-papers/)录用页中的 ABCD 10 篇与 Methods 15 篇进入 `accepted`。两个轨道可能共用同一个投稿数字，因此同时保留轨道和 OpenReview 标识。排除 14 个晚期摘要和 5 场已发表工作展示。
 * [ACM MM 2026](https://2026.acmmm.org/site/technical-programme.html)主轨的 162 场口头报告都有相同编号、标题和摘要的海报。合并后有 1,703 篇，其中 1,701 篇带摘要，全部记为 `indexed`。同时保留两种展示的标志。适配器只保留书目信息和摘要，舍弃原始日程中列出的作者邮箱。
 * [CIKM 2026 日程](https://cikm2026.diag.uniroma1.it/cikm-program/CIKM2026_program.html)中，596 篇长文、234 篇短文和 86 篇应用研究记为 `indexed`。45 篇资源和 44 篇演示记为 `secondary`。1,005 个 DOI 分别核对，从给定链接中提取标识后重建出版方入口。
+
+* [MobiCom 2026 录用页](https://www.sigmobile.org/mobicom/2026/accepted.html)的夏季轮 29 篇和冬季轮 59 篇记为 `accepted`。页面未提供稳定论文编号，因此用规范空格后的原题名生成本地标识。更正题名可能产生新标识。
+* [ACML 2026 主会日程](https://www.acml-conf.org/2026/program/sessions.html?v=20261215)以单元格地址对齐标题与上一行类型。114 个会议编号与对应 OpenReview 链接核对后记为 `indexed`。32 场期刊报告和 44 场重讲不计入会议新论文。使用现有的 ACML 会刊名称，后续 PMLR 上线时可在同一名称下核对版本。
+* [IEEE Big Data 2026 日程](https://bigdataieee.org/BigData2026/program/schedule/)的 55 个主会场次和 7 个行业与政府场次合计 243 项。研究轨常规 129 项、短文 78 项记为 `indexed`，另有 6 项演示和行业与政府轨 30 项记为 `secondary`。不含工作坊、主题报告等日程内容。
+
+### 出版登记中的会务资料
+
+四个目录采用 [Crossref 元数据](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-filters/)。按会议名或 ISBN 限定来源后，逐页校验总数、论文集、年份、类型及 DOI 集合。筛选和边界见[程序](../src/paper2trial/program_volumes.py)。2026 年这四个来源只提供题名和可追溯的出版入口。保留记录均按 `indexed` 处理。
+
+| 论文集 | 接口记录 | 核对后入库 | 核查重点 |
+|---|---:|---:|---|
+| [IROS](https://api.crossref.org/works?filter=container-title:2026%20IEEE%2FRSJ%20International%20Conference%20on%20Intelligent%20Robots%20and%20Systems%20%28IROS%29,type:proceedings-article&rows=1) | 1,592 | 1,582 | 剔除封面、分隔页、前言等 10 条。同题名的[一条](https://doi.org/10.1109/iros61738.2026.11777175)与[另一条](https://doi.org/10.1109/iros61738.2026.11776571)页码不同，保留两个 DOI，聚合后标记歧义。 |
+| [SmartGridComm](https://api.crossref.org/works?query.container-title=SmartGridComm&filter=from-pub-date:2026-10-01,until-pub-date:2026-10-31,type:proceedings-article,prefix:10.1109&rows=1) | 121 | 111 | 全称含逗号，先按月份和简称查，再逐项核对全称及 DOI。剔除 10 条会务资料。 |
+| [SIGGRAPH Asia 会议论文](https://doi.org/10.1145/3829340) | 228 | 228 | 限定会议卷，排除期刊展示和其他卷。 |
+| [SDM](https://doi.org/10.1137/1.9781611979329) | 53 | 53 | 只查询对应 ISBN 的论文章节。整本书和前言不进入查询。 |
+
+排除项由 DOI 和题名共同确认。若某个页面发生变动、总数不同、出现重复 DOI 或会务资料被替换，刷新会保留上一份合格的分区。先分辨修订、补录、撤稿等原因，再更新程序和离线测试。
 
 日程能说明会上列出了哪些论文。只有录用记录和投稿总数的口径都匹配时，才可以谈对应的录用率。新出现的同名论文还需核对作者、版本或出版说明。
 

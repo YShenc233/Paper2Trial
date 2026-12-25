@@ -13,12 +13,13 @@ import hashlib
 import json
 import re
 
-from . import program_tracks
+from . import program_tracks, program_volumes
 from .feeds import _partition
 from .sources import Record, norm
 
 
 PROGRAMS = {
+    **{(slug, 2026): program_volumes.API for slug in program_volumes.VOLUMES},
     **{(slug, 2026): url for slug, url in program_tracks.PAGES.items()},
     ("icassp", 2026): "https://cmsworkshops.com/ICASSP2026/papers/accepted_papers.php",
     ("bmvc", 2026): "https://bmvc2026.bmva.org/proceedings/",
@@ -155,7 +156,17 @@ def _checked(rows, slug):
     return rows
 
 
+def venues(catalog):
+    """ACML has a PMLR volume key. Honor custom venue selections in both readers."""
+    conf = catalog.get("conf", {}).copy()
+    if "ACML" in catalog.get("pmlr", {}):
+        conf.setdefault("acml", catalog["pmlr"]["ACML"])
+    return conf
+
+
 def parse(buf, slug, year):
+    if slug in program_volumes.VOLUMES:
+        raise ValueError("Crossref volumes need the complete paginated response")
     if (slug, year) not in PROGRAMS:
         raise ValueError("Unknown annual program")
     if slug in program_tracks.PAGES:
@@ -173,6 +184,9 @@ def snapshot(folder, slug, year, *, session, refresh=False):
     url = PROGRAMS.get((slug, year))
     if not url:
         raise ValueError("Unknown annual program")
+
+    if slug in program_volumes.VOLUMES:
+        return program_volumes.snapshot(folder, slug, session, refresh)
 
     def page():
         with session.get(url, stream=True, allow_redirects=False, timeout=(15, 60)) as resp:
@@ -203,6 +217,9 @@ def records(path, slug, venue, year):
     url = PROGRAMS[slug, year]
     with gzip.open(path, "rt", encoding="utf8") as f:
         rows = [json.loads(line) for line in f]
+    if slug in program_volumes.VOLUMES:
+        yield from program_volumes.records(rows, slug, venue)
+        return
     if slug in program_tracks.PAGES:
         yield from program_tracks.records(rows, slug, venue)
         return

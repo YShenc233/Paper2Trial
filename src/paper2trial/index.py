@@ -163,7 +163,7 @@ def _import_pwc(db, path: Path) -> dict:
 def partitions(folder: Path, years: set[int], catalog: dict, additions=()):
     from . import annual, pmlr, proceedings
 
-    yield from annual.partitions(folder, years, catalog.get("conf", {}))
+    yield from annual.partitions(folder, years, annual.venues(catalog))
 
     yield from proceedings.partitions(folder, years, catalog.get("conf", {}))
 
