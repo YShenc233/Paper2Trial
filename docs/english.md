@@ -147,6 +147,10 @@ For simple random samples without replacement inside fixed strata, [pair_sample]
 
 Run [followup](followup.md#follow-up-from-a-completed-comparison) on a complete bound experiment. Identify ties against negative controls, repeated sample fingerprints, support failures and subgroup reversals. Route those observations to a new local search with your own vocabulary. The report preserves the registered decision and the post-hoc differences separately.
 
+## Which cases paid for a validation win?
+
+Use [tradeoffs](tradeoffs.md) to inspect wins, costs and unresolved checks on the same paired cases. Original decisions stay visible. A gain on one case cannot fill a missing outcome on another.
+
 ## Repeated validation contrasts
 
 Use `paper2trial contrast policy.json early late --out reports/repeat` to compare a single candidate to the original control and registered rivals. Each folder holds a plan and its records. Only the half-open `budget.valid_percent` interval and optional snapshot pin can vary. [Create a policy](contrast.md) with plan pins, case and median gain thresholds, a final endpoint and an optional proxy before seeing outcomes. The report distinguishes gains on a proxy from changes in the endpoint. Check the intersection of winning cases across all periods and comparators. A favorable decision calls for a new evaluation. Range and ID checks alone cannot establish independent units or rule out data leaks in the upstream trainer.

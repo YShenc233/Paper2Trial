@@ -326,6 +326,11 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("tradeoffs", "Explain what paired validation wins cost under the original checks")
+    c.add_argument("folder", type=Path)
+    c.add_argument("--pin", required=True, help="Expected plan fingerprint")
+    c.add_argument("--project", type=Path, help="Verify bound sources in this project")
+    output(c)
     c = cmd("contrast", "Distinguish repeated endpoint gains from proxy improvements")
     c.add_argument("policy", type=Path)
     c.add_argument("panels", nargs="+", type=Path)
@@ -503,6 +508,12 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "tradeoffs":
+        from .tradeoffs import inspect, export as write_tradeoffs
+
+        outcome = inspect(a.folder, pin=a.pin, project=a.project)
+        write_tradeoffs(outcome, a.out, a.lang)
+        return {k: outcome[k] for k in ("plan", "primary", "expected_cases", "scope", "pin")}
     if mode == "contrast":
         from .contrast import Contrast, compare, export as write_contrast
         from .stability import read_pair

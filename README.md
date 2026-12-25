@@ -150,6 +150,8 @@ paper2trial --lang zh review reports/demo/plan.json reports/demo/records.jsonl -
 
 已有后台训练队列时，可用 `paper2trial ingest` 接收带登记指纹的新结果。整批检查配对、来源和已有记录后再写入。详见[远程结果接收](docs/bridge.md#receiving-an-external-batch)。
 
+想知道主指标获胜和活动误差达标的究竟是不是同一批案例，可用 [tradeoffs](docs/tradeoffs.md) 展开逐例代价。报告保留原决定，并分开列出空模型、损失与证据不齐的案例。
+
 ### 让反例指导下一轮检索
 
 如果负对照追平、样本重复或不同任务的收益相反，可用 [followup](docs/followup.md) 核对原始绑定，生成逐案差值、适配问题和新一轮论文与代码清单。原有实验结论保持不变。示例配置见[少标注迁移](profiles/adaptation-followup.toml)。
