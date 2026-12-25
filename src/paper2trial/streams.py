@@ -40,6 +40,7 @@ CONFERENCES = {
     "emnlp": "EMNLP",
     "eacl": "EACL",
     "coling": "COLING",
+    "lrec": "LREC",
     "icassp": "ICASSP",
     "interspeech": "INTERSPEECH",
     "mlsys": "MLSys",
@@ -68,6 +69,7 @@ CONFERENCES = {
     "percom": "PerCom",
     "iotdi": "IoTDI",
     "siggraph": "SIGGRAPH",
+    "siggrapha": "SIGGRAPH Asia",
     "ecai2": "ECAI",
     "ecai": "ECAI",
     "bmvc": "BMVC",
@@ -191,6 +193,9 @@ ISSN = {
     "2096-0042": "CSEE Journal of Power and Energy Systems",
     "2398-9629": "Nature Sustainability",
     "2095-8099": "Engineering",
+    "2998-4173": "TASLP",
+    "1530-9312": "Computational Linguistics",
+    "1530-888X": "Neural Computation",
 }
 PMLR = {
     name: name

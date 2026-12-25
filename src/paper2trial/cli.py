@@ -103,6 +103,15 @@ def parser():
     c.add_argument("--paperlists", action="store_true")
     c.add_argument("--crossref", action="store_true")
     c.add_argument("--pmlr", action="store_true", help="Official PMLR conference volumes (meeting years)")
+    c.add_argument(
+        "--anthology",
+        nargs="?",
+        const="master",
+        default="",
+        metavar="REVISION",
+        help="ACL Anthology main volumes. Optional 40-character commit pin",
+    )
+    c.add_argument("--rss", action="store_true", help="Robotics: Science and Systems official volumes")
     c.add_argument("--openreview", action="append", default=[], metavar="VENUE_ID")
     c.add_argument("--pwc", action="store_true")
     c.add_argument("--codegraph", action="store_true")
@@ -330,6 +339,8 @@ def run(a):
             catalog=catalog,
             journals=a.crossref,
             proceedings=a.pmlr,
+            anthology=a.anthology,
+            robotics=a.rss,
             lists=a.paperlists,
             archive=a.pwc,
             graph=a.codegraph,

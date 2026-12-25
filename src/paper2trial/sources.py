@@ -282,6 +282,9 @@ VENUE_BOOKS = {
     "miccai": r"MICCAI(?: \(\d+\))?",
     "recsys": r"RecSys",
     "siggraph": r"SIGGRAPH(?: \(Conference Paper Track\))?",
+    "siggrapha": r"SIGGRAPH Asia",
+    "acl": r"ACL(?: \((?:1|2|Long Papers|Short Papers)\))?",
+    "lrec": r"LREC",
     "sigmod": r"SIGMOD Conference",
 }
 SIDE_BOOK = re.compile(

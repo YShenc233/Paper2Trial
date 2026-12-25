@@ -14,6 +14,24 @@
 
 使用 [DBLP 的元数据许可说明](https://dblp.org/faq/1474679.html) 和各数据源的原始条款。摘要、原文和软件可能有不同权利人。工具只发布实现，数据由使用者在本地取得。引用研究时回到原文和具体实现。档案中固定的快照不随在线源自动更新。
 
+## 会议卷与收录边界
+
+| 来源 | 读取范围 | 复核要点 |
+|---|---|---|
+| [ACL Anthology XML](https://github.com/acl-org/acl-anthology/tree/master/data/xml) | 2022 年起 ACL、EMNLP、NAACL、EACL、COLING 和 LREC 的主卷及长短文，保留已有摘要和 DOI | 2024 年联合会议在 COLING 下记一次。Findings、行业、演示和其他附卷另行处理。[ACL 2024 第三卷](https://dblp.org/db/conf/acl/acl2024-3.html)是系统演示，不能把所有编号卷算作主卷 |
+| [Robotics: Science and Systems](https://roboticsproceedings.org/rss22/) | 2022 至 2026 年会议目录的题名及文章页 | 核对卷号。后续年份需先确认官方卷号及页面布局 |
+| [PMLR](https://proceedings.mlr.press/) | 按目录中的会议年和精确系列名取论文集 | 已覆盖部分早年使用全名的 CPAL、L4DC、MLHC 和 AutoML。遇到同年多卷冲突先停下核实 |
+
+```bash
+paper2trial sync --years 2025 --anthology f4bd39e9feff2a0aa30af678b778c095b12f7ffa --venue ACL
+paper2trial sync --years 2022:2026 --rss --venue RSS
+paper2trial sync --years 2022:2026 --anthology
+```
+
+给定 40 位小写提交号后，程序直接请求对应卷，适合复查已知年份。未提供提交号时先锁定一次主分支版本，再查完整文件目录。网络限流、索引被截断、抓取或解析失败都会记入清单。按指定提交号请求不存在的卷会记录失败。旧快照可继续用于检索，汇报时请同时检查 `latest-sync.json` 和所用分区的下载凭据。要比较两个版本，请分别指定 `--home`，避免新版覆盖旧卷。同步后用研究的完整年份范围重新建索引。
+
+每条正式卷记录只提供书目证据，状态为 `indexed`。合并时可能另有录用证据。题名或摘要中的仓库链接只用于后续核验，不能证明代码的作者身份、授权范围或可复现性。
+
 ## 选择范围
 
 ```bash

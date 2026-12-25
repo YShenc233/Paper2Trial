@@ -7,6 +7,7 @@ import re
 import time
 
 from . import feeds, fetch, pmlr
+from . import proceedings as society
 from .streams import scope
 
 
@@ -33,6 +34,8 @@ def sync(
     catalog=None,
     journals=False,
     proceedings=False,
+    anthology="",
+    robotics=False,
     lists=False,
     archive=False,
     graph=False,
@@ -45,7 +48,7 @@ def sync(
     catalog = catalog or scope()
     if not years or any(not 1900 <= y <= 2100 for y in years):
         raise ValueError("Supply a non-empty range of publication years")
-    if not any((release, journals, lists, archive, graph, venue_ids, proceedings)):
+    if not any((release, journals, lists, archive, graph, venue_ids, proceedings, anthology, robotics)):
         raise ValueError("Choose one or more sources")
     items = []
     report = {"started": int(time.time()), "years": sorted(years), "results": items}
@@ -118,6 +121,43 @@ def sync(
                         tag, lambda: pmlr.snapshot(data, slug, year, v, session=session, refresh=refresh)
                     )
                     time.sleep(1)
+    if anthology or robotics:
+        session = fetch.client()
+        conf = catalog.get("conf", {})
+        selected = {k for k, v in conf.items() if not names or v in names}
+        if robotics and "rss" in selected:
+            for year in sorted(years, reverse=True):
+                tag = f"proceedings/rss/{year}"
+                if year not in society.RSS_VOLUMES:
+                    items.append({"part": tag, "state": "not-listed"})
+                    continue
+                record(tag, lambda: society.snapshot(data, "rss", year, session=session, refresh=refresh))
+                time.sleep(1)
+        targets = selected & society.ANTHOLOGY
+        if anthology and targets:
+            try:
+                revision, available = society.catalog(anthology, session)
+            except Exception as error:
+                items.append({"part": "anthology-index", "state": "failed", "error": type(error).__name__})
+            else:
+                report["anthology_revision"] = revision
+                for slug in sorted(targets):
+                    for year in sorted(years, reverse=True):
+                        tag = f"proceedings/{slug}/{year}"
+                        series = society.SPECIAL.get((year, slug), slug)
+                        if slug == "lrec" and year == 2024:
+                            items.append({"part": tag, "state": "joint", "under": "COLING"})
+                            continue
+                        if year < 2022 or (available is not None and (series, year) not in available):
+                            items.append({"part": tag, "state": "not-listed"})
+                            continue
+                        record(
+                            tag,
+                            lambda: society.snapshot(
+                                data, slug, year, session=session, revision=revision, refresh=refresh
+                            ),
+                        )
+                        time.sleep(1)
     if journals:
         s = fetch.client()
         for year in sorted(years, reverse=True):

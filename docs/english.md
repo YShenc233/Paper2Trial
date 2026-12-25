@@ -33,6 +33,7 @@ python -m pip install -e ".[links,semantic,topics]"
 paper2trial sync --years 2022:2026 --dblp 2026-12-01 --paperlists --pwc --codegraph
 paper2trial sync --years 2022:2026 --crossref
 paper2trial sync --years 2022:2026 --pmlr
+paper2trial sync --years 2022:2026 --anthology --rss
 paper2trial index --years 2022:2026
 paper2trial embed --fetch-model --linked-only
 paper2trial scout profiles/nilm-scout.toml --semantic --audit --out reports/run1
@@ -43,6 +44,10 @@ Use `--pmlr --venue ICML` for one series, or omit `--venue` to check all 13 supp
 Check `latest-sync.json` for provider failures. A release date selects an existing monthly snapshot. Refresh mutable feeds with `--refresh`. Index the full desired scope each time. The database reconciles partitions, while the original snapshots stay local. Once a new tagged release is available, download that release and rebuild. An omitted dataset can leave the active index.
 
 The task file defines available inputs, targets, keywords and transfer mechanisms. The scout file adds independent research questions. Retrieval merges lexical and semantic ranks and exposes the score components. The scope registry is editable. Secondary tracks and unverified submissions remain separate. Treat missing records, ambiguous identifiers and unmatched repository links as open questions.
+
+The [ACL Anthology](https://aclanthology.org/info/development/) reader ingests main, long and short volumes for ACL, EMNLP, NAACL, EACL, COLING and LREC starting in 2022. Count the joint 2024 LREC–COLING volume under COLING once. For a replay, pass a full lowercase commit ID after `--anthology` and request only known venue-years. Omit the ID to resolve the current master once through the GitHub API and discover available XML files. A truncated directory listing fails the source. The pinned reader skips the listing, so a missing file is an explicit failure. The [RSS proceedings](https://roboticsproceedings.org/rss22/) reader imports titles and paper pages for the 2022–26 Robotics: Science and Systems meetings. It does not follow arbitrary links in the proceedings.
+
+Inspect `latest-sync.json` and per-file receipts. A failed refresh leaves the last good partition usable. Separate storage roots keep two revisions available. Rebuild for the entire comparison period after updating. These readers establish bibliographic inclusion. They do not certify peer-review decisions, repository ownership, a license or runnable code.
 
 ## A research handoff
 

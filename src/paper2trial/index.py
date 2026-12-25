@@ -46,8 +46,17 @@ CREATE INDEX IF NOT EXISTS linked ON links(work);
 CREATE INDEX IF NOT EXISTS doi_lookup ON works(doi COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS repo_lookup ON links(repo);
 """
-PRIORITY = {"curated": 50, "openreview": 45, "crossref": 40, "pmlr": 42, "copilot": 35, "dblp": 20}
-VERSION = "3"
+PRIORITY = {
+    "anthology": 43,
+    "rss": 36,
+    "curated": 50,
+    "openreview": 45,
+    "crossref": 40,
+    "pmlr": 42,
+    "copilot": 35,
+    "dblp": 20,
+}
+VERSION = "4"
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -151,7 +160,9 @@ def _import_pwc(db, path: Path) -> dict:
 
 
 def partitions(folder: Path, years: set[int], catalog: dict, additions=()):
-    from . import pmlr
+    from . import pmlr, proceedings
+
+    yield from proceedings.partitions(folder, years, catalog.get("conf", {}))
 
     yield from pmlr.partitions(folder, years, catalog.get("pmlr", {}))
     for path in sorted((folder / "paperlists").glob("*.json")):

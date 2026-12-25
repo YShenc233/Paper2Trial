@@ -21,19 +21,32 @@ FIELD = re.compile(r"(?im)^[ \t]*([a-z]+)[ \t]*=[ \t]*\{")
 FRONT = re.compile(r"\b(?:preface|foreword|front matter|introduction to this volume)\b", re.I)
 
 
+# Older volumes sometimes use the full series name in the year label.
+# Normalize exact names only, so workshops mentioning these series stay out.
+SERIES = {
+    "Learning for Dynamics and Control": "L4DC",
+    "Machine Learning for Healthcare": "MLHC",
+    "Conference on Parsimony and Learning": "CPAL",
+    "AutoML-Conf": "AutoML",
+}
+
+
 def volumes(html, venues):
     """Exact series and meeting year. 'Workshop at ICML' is not 'ICML'."""
     out = {}
     for link, printed, label in VOLUME.findall(html):
         if printed != link:
             raise ValueError("PMLR volume label and link disagree")
-        label = clean(label).replace("AutoML-Conf ", "AutoML ")
+        label = clean(label)
         match = re.fullmatch(
-            r"(?:Proceedings of ([A-Za-z0-9]+) (20\d\d)|([A-Za-z0-9]+) (20\d\d) Proceedings)", label
+            r"(?:Proceedings of ([A-Za-z0-9 -]+) (20\d\d)|([A-Za-z0-9 -]+) (20\d\d) Proceedings)", label
         )
         if not match:
             continue
-        slug = match[1] or match[3]
+        series = match[1] or match[3]
+        slug = SERIES.get(series, series)
+        if not slug.isascii() or not slug.isalnum():
+            continue
         if slug not in venues:
             continue
         k = (slug, int(match[2] or match[4]))

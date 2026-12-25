@@ -59,6 +59,7 @@ python -m pip install -e ".[links,semantic,topics]"
 paper2trial sync --years 2022:2026 --dblp 2026-12-01 --paperlists --pwc --codegraph
 paper2trial sync --years 2022:2026 --crossref
 paper2trial sync --years 2022:2026 --pmlr
+paper2trial sync --years 2022:2026 --anthology --rss
 paper2trial index --years 2022:2026
 paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 ```
@@ -66,6 +67,8 @@ paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 [PMLR 论文集](https://proceedings.mlr.press/)可单独用 `--pmlr --venue ICML` 更新。默认识别 ICML、AISTATS、UAI、COLT、ALT、AutoML、CoRL、CLeaR、ACML、L4DC、PGM、MLHC 和 CPAL。按目录中的开会年份精确匹配，排除同名 workshop。原始 BibTeX、卷号、元数据年份和文件摘要均可追溯。相同编号、相同字段的重复记录合并，字段冲突或记录截断时保留上一次成功快照。前言单列。找不到卷号只表明当前目录没有匹配项。
 
 `--years` 两端都计入。日期是可复现的发布示例。更新时选一个[已发布的月度快照](https://dblp.org/xml/release/)，在可变源加 `--refresh`。每次 `index` 都要给出想保留的完整年份范围和全部 `--add` 路径。旧快照仍在本地，索引只采用目录中月份最新的 DBLP 文件。查看 `latest-sync.json` 中的失败项，再看覆盖表。索引条数与主会录用篇数可能不同。
+
+用 `--anthology` 选取 ACL Anthology 主卷，用 `--rss` 选取 Robotics: Science and Systems 的正式目录。可用 `--venue ACL` 或 `--venue RSS` 单独更新。运行清单记录版本、未列出的年份和失败分区。详见[会议卷与收录边界](docs/sources.md#会议卷与收录边界)。
 
 ## 复核会议分轨，按需补全摘要
 
