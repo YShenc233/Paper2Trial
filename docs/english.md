@@ -1,5 +1,9 @@
 # Paper2Trial
 
+**Research ahead of training.** Prepare independent falsifiable comparisons while a finite batch runs. Count only accepted, detached jobs toward unattended time. Review compact results at intervals and prioritize new reading from the most informative failure. At or below the user's reserve, stop AI work and leave the approved training queue running.
+
+Run `paper2trial queue examples/queue.json --replay --out reports/queue` for an offline example. For a live assessment, supply a fresh UTC observation, the remaining and reserved percentages and a FIFO snapshot, then omit `--replay`. A missing, future or expired observation suspends research. Always honor `stop_research`. Check quota again before spending. The command estimates when a worker becomes free and when each pool finishes under two concurrent wall-time scenarios. It neither launches jobs nor accesses a quota service. See the [schema and handoff](queue.md).
+
 Paper2Trial helps a researcher decide **what to read, what to implement and which result deserves replication**. It combines a searchable bibliography, versioned evidence for candidate repositories, an offline topic model and a validation-only experiment ledger.
 
 ## Quick start

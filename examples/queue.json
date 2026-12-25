@@ -1,0 +1,64 @@
+{
+  "observed": "2026-06-01T09:00:00Z",
+  "remaining_percent": 45,
+  "reserve_percent": 25,
+  "fresh_minutes": 15,
+  "lead_minutes": 240,
+  "review_minutes": 90,
+  "pools": [
+    {
+      "pool": "Validation workers",
+      "workers": 2,
+      "detached": true,
+      "basis": "Synthetic example. Remaining wall minutes at two workers per device.",
+      "studies": [
+        {
+          "id": "measured",
+          "stage": "running",
+          "question": "Can a residual correction reduce error during operation?",
+          "next": "Check constant and positive-state controls",
+          "control": "Fixed tree",
+          "falsifier": "Activity error rises by more than 2%",
+          "evidence": "Example design A",
+          "protocol": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "minutes": [
+            20,
+            50
+          ],
+          "jobs": 1
+        },
+        {
+          "id": "duration",
+          "stage": "queued",
+          "question": "Is duration informative at a common horizon?",
+          "next": "Inspect both epochs and training time",
+          "control": "Identical model with the duration features removed",
+          "falsifier": "Extra features fail the compute-matched comparison",
+          "evidence": "Example design B",
+          "protocol": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "minutes": [
+            70,
+            110
+          ],
+          "jobs": 7
+        },
+        {
+          "id": "requests",
+          "stage": "prepared",
+          "question": "Do unavailable labels change the apparent gain?",
+          "next": "Confirm the coverage mask before submission",
+          "control": "Uniform requests",
+          "falsifier": "A gain disappears when every failed retrieval is charged",
+          "evidence": "Example design C",
+          "protocol": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "id": "coupling",
+          "stage": "investigate",
+          "question": "How often does the augmentation rule leave a valid example with no partner?",
+          "next": "Read the closest recomposition work and count feasible partners before training."
+        }
+      ]
+    }
+  ]
+}

@@ -346,6 +346,10 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("queue", "Estimate independent training time and plan research under a usage reserve")
+    c.add_argument("spec", type=Path)
+    c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
+    output(c)
     c = cmd("matching", "Audit eligible opportunities in uniformly random TRAIN pairings")
     c.add_argument("spec", type=Path)
     output(c)
@@ -544,6 +548,24 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "queue":
+        from .populations import read
+        from .queue import assess, export as write_queue
+
+        outcome = assess(read(a.spec), replay=a.replay)
+        write_queue(outcome, a.out, a.lang)
+        return {
+            k: outcome[k]
+            for k in (
+                "snapshot",
+                "replay",
+                "action",
+                "stop_research",
+                "detached_jobs",
+                "review_after_minutes",
+                "pin",
+            )
+        }
     if mode == "matching":
         from .matching import analyze as matching, export as write_matching
         from .populations import read
