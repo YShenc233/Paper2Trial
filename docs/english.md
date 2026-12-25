@@ -49,6 +49,16 @@ The [ACL Anthology](https://aclanthology.org/info/development/) reader ingests m
 
 Inspect `latest-sync.json` and per-file receipts. A failed refresh leaves the last good partition usable. Separate storage roots keep two revisions available. Rebuild for the entire comparison period after updating. These readers establish bibliographic inclusion. They do not certify peer-review decisions, repository ownership, a license or runnable code.
 
+## Check for publication notices
+
+Download a version of [Retraction Watch via Crossref](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) and record its date and revision. The command reads the local CSV and the existing catalog without network access.
+
+```bash
+paper2trial notices --watch retraction_watch.csv --papers shortlist/papers.json --out results/check-01
+```
+
+Omit `--papers` to check the published catalog. The JSON and HTML reports distinguish explicit withdrawal or retraction signals from updates requiring review. These include corrections, concerns, reinstatements, notices themselves and ambiguous DOI associations. The optional `screened.json` keeps unmatched items in their original order, including papers with no usable DOI. Examine those separately. Check the publisher directly before relying on a paper. Updates can lag or have missing identifiers. English title rules have limited coverage. A missed match provides no assurance of validity.
+
 ## A research handoff
 
 The packet contains a structured evidence file and a decision template. Inspect each source, identify a mechanism and write the cheapest test that could disprove it. Use `paper2trial check reports/run1/review` to validate your notes. Record compatible licenses and exact revisions before adapting code. The package does not run programs found in a bibliography.

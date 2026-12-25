@@ -8,6 +8,7 @@ import re
 import time
 
 from .fetch import save_json
+from .notices import title_signal
 from .rank import Task, code_options
 from .trials import digest
 
@@ -148,6 +149,11 @@ def check_decisions(package, decisions):
             continue
         if card["decision"] not in {"reimplement", "adapt"}:
             raise ValueError("Unknown decision")
+        if by_key[work].get("title") and title_signal(by_key[work]["title"]) in {
+            "title_retracted",
+            "title_withdrawn",
+        }:
+            raise ValueError("Explicitly withdrawn or retracted paper. Defer or reject this card")
         if version == 1:
             raise ValueError("Create a fresh packet binding the task before approving a legacy review")
         for k in (

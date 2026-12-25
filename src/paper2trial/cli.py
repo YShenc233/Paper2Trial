@@ -288,6 +288,12 @@ def parser():
     c.add_argument("--pin")
     c.add_argument("--labels", type=Path, help="Retrospective TRAIN counts for a sealed plan")
     output(c)
+    c = cmd("notices", "Check DOI records and explicit title notices before code review")
+    c.add_argument("--watch", type=Path, required=True, help="Local Crossref Retraction Watch CSV")
+    c.add_argument(
+        "--papers", type=Path, help="A ranked JSON shortlist. Default covers published index entries."
+    )
+    output(c)
     c = cmd("populations", "Audit unit identities, shared samples, time order and evaluation claims")
     c.add_argument("design", type=Path)
     output(c)
@@ -423,6 +429,12 @@ def run(a):
             "eligible": sealed["eligible"],
             "analysis": audit["pin"] if audit else None,
         }
+    if mode == "notices":
+        from . import notices
+
+        return notices.run(
+            root / "library.sqlite3", a.watch, data(a.papers) if a.papers else None, a.out, a.lang
+        )
     if mode == "populations":
         from . import populations
 

@@ -83,6 +83,14 @@ paper2trial --lang zh rank --task profiles/nilm.toml --program reports/kdd/progr
 
 `program.md` 按年列出官方名单、去重数量和匹配数量。`rank`、`hybrid`、`topics` 均可按已核验的分轨筛选。其他会议仍需分别核对录用状态和来源覆盖。详见[来源限制](docs/sources.md)。
 
+## 先核对出版更新
+
+用本地 Retraction Watch 表核对原文 DOI 和题名。报告单列撤稿、勘误、关注声明、恢复发表及无 DOI 的范围。给出排名时，另存可继续检索代码的候选清单。详见 [复核出版更新](docs/notices.md)。
+
+```bash
+paper2trial --lang zh notices --watch retraction_watch.csv --papers shortlist/papers.json --out results/check-01
+```
+
 ## 从任务到 AI 审阅
 
 复制 [任务配置](profiles/nilm.toml)，写明推理输入、目标、不可见信息、近义词、风险词和允许迁移的机制。在 [检索配置](profiles/nilm-scout.toml) 中按独立科学问题列出查询。提供了另一个[传感器任务示例](profiles/sequence.toml)。
