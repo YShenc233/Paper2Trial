@@ -4,6 +4,8 @@
 
 Run `paper2trial queue examples/queue.json --replay --out reports/queue` for an offline example. For a live assessment, supply a fresh UTC observation, the remaining and reserved percentages and a FIFO snapshot, then omit `--replay`. A missing, future or expired observation suspends research. Always honor `stop_research`. Check quota again before spending. The command estimates when a worker becomes free and when each pool finishes under two concurrent wall-time scenarios. It neither launches jobs nor accesses a quota service. See the [schema and handoff](queue.md).
 
+Run `paper2trial changes examples/changes-earlier.json examples/changes-later.json --out reports/changes` to compare two inventories. Only changed entries appear. Missing identifiers, protocol revisions, decreasing counts and revised screens require verification. Validation studies can supply a primary comparison. Locked evaluations carry counts only. Results remain untrusted until checked against the original evidence. The [inventory format](changes.md) documents the decision rules.
+
 Paper2Trial helps a researcher decide **what to read, what to implement and which result deserves replication**. It combines a searchable bibliography, versioned evidence for candidate repositories, an offline topic model and a validation-only experiment ledger.
 
 ## Quick start

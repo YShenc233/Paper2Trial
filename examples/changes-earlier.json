@@ -1,0 +1,49 @@
+{
+  "observed": "2026-06-01T09:00:00Z",
+  "studies": [
+    {
+      "id": "room-1",
+      "protocol": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "validation",
+      "total": 20,
+      "completed": 15,
+      "failed": 0,
+      "stage": "running",
+      "question": "Can reducing idle errors preserve accuracy on active segments?",
+      "screen": null
+    },
+    {
+      "id": "sensor",
+      "protocol": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "scope": "validation",
+      "total": 16,
+      "completed": 12,
+      "failed": 0,
+      "stage": "running",
+      "question": "Does alignment matter more than local smoothing?",
+      "screen": null
+    },
+    {
+      "id": "repeat",
+      "protocol": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scope": "locked",
+      "total": 100,
+      "completed": 70,
+      "failed": 0,
+      "stage": "running",
+      "question": "Are all planned jobs accounted for?",
+      "screen": null
+    },
+    {
+      "id": "control",
+      "protocol": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "scope": "validation",
+      "total": 14,
+      "completed": 0,
+      "failed": 0,
+      "stage": "planned",
+      "question": "Does a placebo feature explain the gain?",
+      "screen": null
+    }
+  ]
+}

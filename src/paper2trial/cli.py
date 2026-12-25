@@ -346,6 +346,10 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("changes", "Read only changed studies between two progress inventories")
+    c.add_argument("previous", type=Path)
+    c.add_argument("current", type=Path)
+    output(c)
     c = cmd("queue", "Estimate independent training time and plan research under a usage reserve")
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
@@ -548,6 +552,13 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "changes":
+        from .changes import compare as compare_inventories, export as write_changes
+        from .populations import read
+
+        result = compare_inventories(read(a.previous), read(a.current))
+        write_changes(result, a.out, a.lang)
+        return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
     if mode == "queue":
         from .populations import read
         from .queue import assess, export as write_queue
