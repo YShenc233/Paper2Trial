@@ -18,6 +18,8 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 
 [Repository-first discovery](trace.md#repository-first-discovery) checks public README and source paths at pinned commits. Inspect leads, mentions and name collisions separately.
 
+[Dual retrieval](blindspots.md#dual-retrieval) keeps titles missed by one ranking and separates incomplete abstract coverage from rank changes.
+
 ## A broader search
 
 ```bash

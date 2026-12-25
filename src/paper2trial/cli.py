@@ -133,6 +133,16 @@ def parser():
     c.add_argument("--pool", type=int, default=20000)
     c.add_argument("--per-method", type=int, default=0)
     c.add_argument("--include-secondary", action="store_true")
+    c = cmd("blindspots", "Keep the union of title and abstract retrieval at a common cutoff")
+    c.add_argument("--papers", type=Path, help="Restrict to an indexed reading list")
+    c.add_argument("--prompt", action="append", required=True, help="Local research question, repeatable")
+    c.add_argument("--limit", type=int, default=20)
+    c.add_argument("--threads", type=int, default=4)
+    c.add_argument("--include-keywords", action="store_true")
+    timerange(c)
+    venue(c)
+    tracks(c)
+    output(c)
     c = cmd("embed", "Build or refresh the optional local semantic index")
     timerange(c)
     venue(c)
@@ -445,13 +455,39 @@ def run(a):
             return kdd(db, root / "snapshots", a.years, a.out, refresh=a.refresh)
         work_keys = None
         program_info = None
-        if mode in ("rank", "hybrid", "topics") and (a.program or a.track):
+        if mode in ("rank", "hybrid", "topics", "blindspots") and (a.program or a.track):
             from .programs import cohort
 
             if not (a.program and a.track):
                 raise ValueError("Provide --program and --track together")
             work_keys = cohort(db, a.program, a.track)
             program_info = dict(tracks=a.track, pin=data(a.program)["pin"], eligible_program=len(work_keys))
+        if mode == "blindspots":
+            from . import blindspots
+
+            if a.papers:
+                if a.program or a.venue or a.years:
+                    raise ValueError("Use a supplied paper list or catalog filters, not both")
+                work_keys = blindspots.choose_works(db, data(a.papers)["items"])
+            result = blindspots.evaluate(
+                db,
+                root,
+                a.prompt,
+                limit=a.limit,
+                threads=a.threads,
+                include_keywords=a.include_keywords,
+                years=a.years,
+                venues=a.venue,
+                works=work_keys,
+            )
+            if program_info:
+                result["program"] = program_info
+            blindspots.export(result, a.out, a.lang)
+            return {
+                "examined": result["examined"],
+                "with_abstract": result["with_abstract"],
+                "returned": len(result["items"]),
+            }
         if mode == "enrich":
             from .enrichment import enrich
 

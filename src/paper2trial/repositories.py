@@ -15,6 +15,27 @@ from .sources import norm, repos
 ENDPOINT = "https://api.github.com"
 
 
+BLAND = frozenset(
+    (
+        "towards toward learning training survey review model results analysis introduction abstract overview "
+        "dataset datasets benchmark benchmarks method methods appendix paper papers project projects "
+        "workshop evaluation experiment experiments tutorial report framework implementation software"
+    ).split()
+)
+
+
+def _contains(haystack, needle):
+    return bool(needle) and f" {needle} " in f" {haystack} "
+
+
+def project_key(title):
+    head, sep, _ = title.partition(":")
+    key = norm(head)
+    if sep and 5 <= len(key) <= 32 and " " not in head.strip() and key not in BLAND:
+        return key
+    return ""
+
+
 class RateLimit(Exception):
     """A partial result is useful. Do not retry a depleted quota."""
 
@@ -183,11 +204,8 @@ def find_links(db, rows, *, session=None, max_papers=5, delay=6.5):
                     continue
                 title_terms = {w for w in title.split() if len(w) > 3}
                 about = norm((item.get("description") or "") + " " + item["name"])
-                acronym = norm(row["title"].split(":")[0])
-                if not (
-                    (5 <= len(acronym) <= 30 and acronym in about)
-                    or len(title_terms.intersection(about.split())) >= 3
-                ):
+                acronym = project_key(row["title"])
+                if not (_contains(about, acronym) or len(title_terms.intersection(about.split())) >= 3):
                     continue
                 with db:
                     db.execute(

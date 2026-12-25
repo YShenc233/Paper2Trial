@@ -209,6 +209,21 @@ def test_boundaries(bad):
     assert not client.paths
 
 
+@pytest.mark.parametrize("word", ["Dataset", "Software", "Benchmarks", "Tutorial", "Overview"])
+def test_descriptive_prefix_is_not_an_alias(word):
+    papers = trace.prepare([work(title=word + ": Measurements of unknown events")])
+    assert not papers[0]["key"]
+    assert not trace.match(papers, repo="org/models", description="A " + word, readme="", code_count=3)
+
+
+def test_related_implementation_is_not_assigned_to_cited_work():
+    opening = "## Another paper\nImplementation of the first paper.\n"
+    for suffix in ["\n## References\n", "Another study. " * 11]:
+        result = matches(repo="other/tools", readme=opening + suffix + TITLE)
+        assert result[0]["kind"] == "mention"
+    assert matches(repo="other/tools", readme="Code for " + TITLE)[0]["kind"] == "implementation_lead"
+
+
 def test_command_args():
     parsed = parser().parse_args(
         ["trace-code", "--papers", "sample.json", "--out", "out", "--repo", REPO, "--query", "samples"]

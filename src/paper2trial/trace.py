@@ -13,7 +13,7 @@ from urllib.parse import quote
 import requests
 
 from .fetch import save_json
-from .repositories import RateLimit, _api, _slug, github, inspect
+from .repositories import RateLimit, _api, _contains, _slug, github, inspect, project_key
 from .sources import norm
 from .views import cell, link, table_page
 
@@ -26,21 +26,6 @@ ADMISSION = frozenset({"accepted", "indexed", "journal"})
 SIGNAL = re.compile(
     r"\b(implementation|implemented|implements|source code|code for|official code|training code|reimplementation|reproduces?)\b|代码实现|源码|论文复现"
 )
-BLAND = frozenset(
-    "towards toward learning training survey review model results analysis introduction abstract overview".split()
-)
-
-
-def _contains(haystack, needle):
-    return bool(needle) and f" {needle} " in f" {haystack} "
-
-
-def _key(title):
-    head, sep, _ = title.partition(":")
-    key = norm(head)
-    if sep and 5 <= len(key) <= 32 and " " not in head.strip() and key not in BLAND:
-        return key
-    return ""
 
 
 def _doi_exists(doc, doi):
@@ -66,7 +51,7 @@ def prepare(rows):
                 title=title,
                 link=row["link"],
                 normalized=norm(title),
-                key=_key(title),
+                key=project_key(title),
                 doi=(row["doi"] or "").casefold().strip(),
             )
         )
@@ -83,7 +68,13 @@ def match(papers, *, repo, description, readme, code_count):
     """Give independent metadata, README and file evidence for each candidate pair."""
     body = readme.casefold()
     doc = norm(body)
-    intro = norm(body[:1800])
+    # A reference to a separate project must not inherit the first implementation claim.
+    opening = re.split(
+        r"(?im)^\s*(?:#{1,6}\s*)?(?:citations?|references?|related work|bibliography|news|other projects)\s*[:#]*\s*$",
+        body[:1800],
+        maxsplit=1,
+    )[0]
+    intro = norm(opening)
     about = norm(description or "")
     slug = norm(repo.split("/")[1])
     hits = []
@@ -105,7 +96,10 @@ def match(papers, *, repo, description, readme, code_count):
         anchor = "project_title" in signals or "project_name" in signals
         explicit = bool(SIGNAL.search(about) or SIGNAL.search(intro))
         identity = any(k in signals for k in ("readme_title", "project_title", "readme_doi"))
-        if code_count and identity and (anchor or (explicit and title_ok and _contains(intro, title))):
+        near_start = title_ok and _contains(intro, title) and len(intro.partition(title)[0].split()) <= 16
+        if near_start:
+            signals.append("opening_title")
+        if code_count and identity and (anchor or (explicit and near_start)):
             status = "implementation_lead"
         elif identity:
             status = "mention"
