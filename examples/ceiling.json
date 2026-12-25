@@ -1,0 +1,46 @@
+{
+  "study": "Can a bounded correction meet the target?",
+  "split": "valid",
+  "timing": "before",
+  "protocol": "4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b",
+  "justification": "Synthetic counts of mistakes. Each update can change at most the stated number of decisions.",
+  "cases": [
+    "A",
+    "B",
+    "C"
+  ],
+  "targets": {
+    "median_gain_bp": 200,
+    "wins": 2,
+    "null_wins": 2
+  },
+  "bounds": [
+    {
+      "case": "A",
+      "unit": "errors",
+      "baseline_lower": 100,
+      "baseline_upper": 100,
+      "change_upper": 5,
+      "loss_floor": 99,
+      "null_upper": 99
+    },
+    {
+      "case": "B",
+      "unit": "errors",
+      "baseline_lower": 199,
+      "baseline_upper": 201,
+      "change_upper": 3,
+      "loss_floor": 0,
+      "null_upper": 200
+    },
+    {
+      "case": "C",
+      "unit": "errors",
+      "baseline_lower": 100,
+      "baseline_upper": 100,
+      "change_upper": 10,
+      "loss_floor": 0,
+      "null_upper": 90
+    }
+  ]
+}

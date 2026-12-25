@@ -354,6 +354,9 @@ def parser():
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
     output(c)
+    c = cmd("ceiling", "Check if fixed error bounds rule out a planned improvement")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("queue", "Estimate independent training time and plan research under a usage reserve")
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
@@ -570,6 +573,13 @@ def run(a):
         result = compare_inventories(read(a.previous), read(a.current))
         write_changes(result, a.out, a.lang)
         return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
+    if mode == "ceiling":
+        from .ceiling import assess as check_ceiling, export as write_ceiling
+        from .populations import read
+
+        result = check_ceiling(read(a.spec))
+        write_ceiling(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
     if mode == "queue":
         from .populations import read
         from .queue import assess, export as write_queue
