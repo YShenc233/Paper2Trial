@@ -49,6 +49,7 @@ CREATE INDEX IF NOT EXISTS repo_lookup ON links(repo);
 PRIORITY = {
     "anthology": 43,
     "rss": 36,
+    "program": 39,
     "curated": 50,
     "openreview": 45,
     "crossref": 40,
@@ -160,7 +161,9 @@ def _import_pwc(db, path: Path) -> dict:
 
 
 def partitions(folder: Path, years: set[int], catalog: dict, additions=()):
-    from . import pmlr, proceedings
+    from . import annual, pmlr, proceedings
+
+    yield from annual.partitions(folder, years, catalog.get("conf", {}))
 
     yield from proceedings.partitions(folder, years, catalog.get("conf", {}))
 

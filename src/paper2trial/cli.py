@@ -111,6 +111,11 @@ def parser():
         metavar="REVISION",
         help="ACL Anthology main volumes. Optional 40-character commit pin",
     )
+    c.add_argument(
+        "--programs",
+        action="store_true",
+        help="Audited official annual programs for BMVC, ICASSP and RecSys",
+    )
     c.add_argument("--rss", action="store_true", help="Robotics: Science and Systems official volumes")
     c.add_argument("--openreview", action="append", default=[], metavar="VENUE_ID")
     c.add_argument("--pwc", action="store_true")
@@ -296,6 +301,9 @@ def parser():
     c.add_argument("--pin")
     c.add_argument("--labels", type=Path, help="Retrospective TRAIN counts for a sealed plan")
     output(c)
+    c = cmd("editions", "Check title collisions and retired repository evidence against an earlier index")
+    c.add_argument("--prior", type=Path, required=True, help="Previous library.sqlite3 snapshot")
+    output(c)
     c = cmd("notices", "Check DOI records and explicit title notices before code review")
     c.add_argument("--watch", type=Path, required=True, help="Local Crossref Retraction Watch CSV")
     c.add_argument(
@@ -363,6 +371,7 @@ def run(a):
             proceedings=a.pmlr,
             anthology=a.anthology,
             robotics=a.rss,
+            programs=a.programs,
             lists=a.paperlists,
             archive=a.pwc,
             graph=a.codegraph,
@@ -456,6 +465,10 @@ def run(a):
             lane=a.lane,
             limit=a.limit,
         )
+    if mode == "editions":
+        from . import editions
+
+        return editions.run(root / "library.sqlite3", a.prior, a.out, a.lang)
     if mode == "notices":
         from . import notices
 

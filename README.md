@@ -61,6 +61,7 @@ paper2trial sync --years 2022:2026 --dblp 2026-12-01 --paperlists --pwc --codegr
 paper2trial sync --years 2022:2026 --crossref
 paper2trial sync --years 2022:2026 --pmlr
 paper2trial sync --years 2022:2026 --anthology --rss
+paper2trial sync --years 2026 --programs
 paper2trial index --years 2022:2026
 paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 ```
@@ -70,6 +71,8 @@ paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 `--years` 两端都计入。日期是可复现的发布示例。更新时选一个[已发布的月度快照](https://dblp.org/xml/release/)，在可变源加 `--refresh`。每次 `index` 都要给出想保留的完整年份范围和全部 `--add` 路径。旧快照仍在本地，索引只采用目录中月份最新的 DBLP 文件。查看 `latest-sync.json` 中的失败项，再看覆盖表。索引条数与主会录用篇数可能不同。
 
 用 `--anthology` 选取 ACL Anthology 主卷，用 `--rss` 选取 Robotics: Science and Systems 的正式目录。可用 `--venue ACL` 或 `--venue RSS` 单独更新。运行清单记录版本、未列出的年份和失败分区。详见[会议卷与收录边界](docs/sources.md#会议卷与收录边界)。
+
+用 `--programs` 补充 BMVC、ICASSP 与 RecSys 2026 官方目录。在更新前保存旧索引，运行 `editions --prior previous.sqlite3 --out changes` 查找同题名的不同版本和移出的代码证据。详见[年度目录与论文版本](docs/editions.md)。
 
 ## 复核会议分轨，按需补全摘要
 

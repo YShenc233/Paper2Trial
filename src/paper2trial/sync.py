@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import time
 
-from . import feeds, fetch, pmlr
+from . import annual, feeds, fetch, pmlr
 from . import proceedings as society
 from .streams import scope
 
@@ -36,6 +36,7 @@ def sync(
     proceedings=False,
     anthology="",
     robotics=False,
+    programs=False,
     lists=False,
     archive=False,
     graph=False,
@@ -48,7 +49,9 @@ def sync(
     catalog = catalog or scope()
     if not years or any(not 1900 <= y <= 2100 for y in years):
         raise ValueError("Supply a non-empty range of publication years")
-    if not any((release, journals, lists, archive, graph, venue_ids, proceedings, anthology, robotics)):
+    if not any(
+        (release, journals, lists, archive, graph, venue_ids, proceedings, anthology, robotics, programs)
+    ):
         raise ValueError("Choose one or more sources")
     items = []
     report = {"started": int(time.time()), "years": sorted(years), "results": items}
@@ -121,6 +124,18 @@ def sync(
                         tag, lambda: pmlr.snapshot(data, slug, year, v, session=session, refresh=refresh)
                     )
                     time.sleep(1)
+    if programs:
+        session = fetch.client()
+        conf = catalog.get("conf", {})
+        for slug in sorted({key for key, _ in annual.PROGRAMS} & set(conf)):
+            if names and conf[slug] not in names:
+                continue
+            for year in sorted(years, reverse=True):
+                tag = f"programs/{slug}/{year}"
+                if (slug, year) not in annual.PROGRAMS:
+                    items.append({"part": tag, "state": "not-listed"})
+                    continue
+                record(tag, lambda: annual.snapshot(data, slug, year, session=session, refresh=refresh))
     if anthology or robotics:
         session = fetch.client()
         conf = catalog.get("conf", {})
