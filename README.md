@@ -105,6 +105,8 @@ paper2trial --lang zh plateaus bins.csv --step 8 --duration 3600 --floor 50 --ou
 
 相同的随机种子可能选中不同的样本。对比实际 ID 和权重，把按规则排除的行与仍合格却被替换的行分开计算。对于传感器时间序列，还可以定位时间在走、读数却没有变化的片段。[输入示例和检查方法](docs/quality.md)包含两个最小 CSV。命令仅做诊断，不会删改训练数据。
 
+抽样池改变时，可以用 [`pair_sample`](docs/coupling.md) 保留尽可能多的合格时间点和原始批次位置，再把整组样本按时间重排，单独检查顺序的影响。需要 NumPy。
+
 ## 从审阅到实验
 
 ```bash
