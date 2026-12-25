@@ -214,6 +214,14 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("interaction", "Compare the same intervention across four matched validation methods")
+    c.add_argument("run", type=Path)
+    c.add_argument("--project", type=Path, required=True)
+    c.add_argument("--arms", nargs=4, required=True, metavar=("L0", "L1", "R0", "R1"))
+    c.add_argument("--match", action="append", required=True, help="Shared per-seed SHA-256 field")
+    c.add_argument("--unit", help="Optional higher-level grouping field")
+    c.add_argument("--metric", help="Registered metric, defaults to primary")
+    output(c)
     c = cmd("identity", "Compare trace identities across paired, registered observations")
     c.add_argument("run", type=Path)
     c.add_argument("--project", type=Path, required=True)
@@ -288,6 +296,12 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "interaction":
+        from .interaction import compare, export
+
+        report = compare(a.run, a.project, arms=a.arms, match=a.match, unit=a.unit, metric=a.metric)
+        export(report, a.out, a.lang)
+        return {"pin": report["pin"], **report["summary"]}
     if mode == "identity":
         from .identity import compare, export
 
