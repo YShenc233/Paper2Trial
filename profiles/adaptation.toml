@@ -1,0 +1,13 @@
+title = "Adapting a disaggregator with a limited annotation budget"
+input = "One low-frequency aggregate power series with contiguous windows"
+target = "Appliance power and energy in the next observation period"
+outcomes = ["absolute power error", "on-state error", "energy error", "coverage", "annotation cost"]
+context = "A historical labeled series is available. A fixed number of training blocks can be labeled after a change of appliance or location. Acquire using aggregates only. Do not infer active power additivity from apparent-power inputs."
+unavailable = ["future blocks at acquisition", "unselected submeter labels", "held-out outcomes", "high-frequency waveforms", "submeter readings at prediction"]
+anchors = ["non intrusive load monitoring", "nonintrusive load monitoring", "nilm", "load disaggregation", "energy disaggregation", "appliance disaggregation"]
+signals = ["time series", "domain adaptation", "distribution shift", "few shot", "active learning", "continual learning", "wearable sensors", "smart meter", "energy consumption", "sound event detection", "single channel source separation", "event detection", "class imbalance"]
+penalties = ["remote sensing", "vision language", "semantic segmentation", "medical imaging", "neural machine translation", "video classification", "image classification", "large language models", "point clouds", "image segmentation", "object detection", "person re identification", "brain imaging", "molecule", "drug target", "implicit feedback", "road scene", "video question answering", "visual recognition"]
+block = ["non intrusive language modeling", "brain tumor", "graph node classification"]
+[methods]
+acquisition = ["active learning", "sample selection", "instance selection"]
+adaptation = ["domain adaptation", "fine tuning", "distribution shift"]

@@ -143,6 +143,11 @@ def export_search(result, target, *, lang="en"):
         explanation = " · ".join(
             paper.get("anchors", []) + paper.get("signals", []) + list(paper.get("methods", {}))
         ) or paper.get("prompt", "")
+        if paper.get("compatibility") in {"direct", "title_signal", "transfer"}:
+            levels = {"direct": "直接任务", "title_signal": "标题含匹配词", "transfer": "跨任务机制"}
+            category = paper["compatibility"]
+            role = levels[category] if zh else category.replace("_", " ")
+            explanation = role + " · " + explanation
         score = paper.get("score", paper.get("similarity"))
         info = (
             link(paper["link"], paper["title"])

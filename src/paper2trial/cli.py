@@ -78,6 +78,17 @@ def parser():
         c.add_argument("--limit", type=int, default=100)
 
     cmd("scope", "Show the registered bibliographic streams")
+    c = cmd("followup", "Find papers and counterexamples after a completed registered comparison")
+    c.add_argument("run", type=Path)
+    c.add_argument("profile", type=Path)
+    c.add_argument("--project", type=Path, required=True)
+    c.add_argument("--method", required=True)
+    c.add_argument("--trace", help="Optional per-method SHA-256 field for overlap checks")
+    c.add_argument("--per-signal", type=int, default=5)
+    c.add_argument("--code", choices=("any", "linked", "checked", "licensed"), default="linked")
+    c.add_argument("--audit-limit", type=int, default=0, help="Optional live GitHub checks")
+    c.add_argument("--github-token-env", action="store_true")
+    output(c)
     c = cmd("scout", "Run coverage, ranking, repository triage and reviewer handoff from a local index")
     c.add_argument("profile", type=Path)
     c.add_argument("--semantic", action="store_true")
@@ -391,6 +402,25 @@ def run(a):
                 raise ValueError("Empty shortlist")
             return enrich(
                 db, root / "snapshots", years=a.years, venues=a.venue, works=work_ids, limit=a.limit
+            )
+        if mode == "followup":
+            from .followup import followup
+
+            if a.github_token_env and not os.environ.get("GITHUB_TOKEN"):
+                raise ValueError("GITHUB_TOKEN is unset")
+            return followup(
+                db,
+                a.run,
+                a.project,
+                a.method,
+                a.profile,
+                a.out,
+                trace=a.trace,
+                per_signal=a.per_signal,
+                code=a.code,
+                audit_limit=a.audit_limit,
+                token=os.environ.get("GITHUB_TOKEN") if a.github_token_env else None,
+                lang=a.lang,
             )
         if mode == "scout":
             from .workflow import scout

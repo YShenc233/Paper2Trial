@@ -1,0 +1,16 @@
+task = "adaptation.toml"
+years = [2022, 2023, 2024, 2025, 2026]
+observations = ["time series", "active learning", "wearable sensors", "smart meter", "energy consumption", "sound event detection", "single channel source separation", "event detection"]
+
+# Each group is activated only by a finding in the registered VALID experiment.
+[terms]
+coverage = ["conditional coverage", "calibration under shift", "conformal prediction", "conformal risk control", "risk calibration", "prediction intervals", "selective prediction"]
+baseline = ["class imbalance", "imbalanced regression", "rare events", "zero inflated", "long tailed"]
+tradeoff = ["multi objective", "gradient conflict", "pareto", "decision focused", "cost sensitive learning", "group robust"]
+variation = ["domain generalization", "domain adaptation", "distribution shift", "temporal shift", "concept drift", "group shift"]
+support = ["active learning", "annotation budget", "label efficiency", "few shot", "sample selection", "rare events", "positive unlabeled"]
+negative = ["negative controls", "spurious correlations", "shortcut learning", "counterfactual augmentation", "causal representation", "spurious features", "spurious correlation", "spurious associations"]
+ablation = ["linear probing", "simple baselines", "importance weighting", "label shift", "reweighting", "parameter efficient fine tuning", "total variation"]
+overlap = ["diversity sampling", "batch active learning", "coreset selection", "sample selection", "data selection", "redundancy", "experimental design"]
+shortfall = ["correction", "adaptation", "label noise", "representation learning", "few shot learning", "calibration"]
+replication = ["cross dataset", "out of distribution", "external validation", "label shift", "temporal generalization", "continual adaptation"]

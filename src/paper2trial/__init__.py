@@ -1,3 +1,3 @@
 """Paper2Trial: local literature discovery, evidence review and paired trials."""
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
