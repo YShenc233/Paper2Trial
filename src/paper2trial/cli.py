@@ -217,6 +217,18 @@ def parser():
         "--query", action="append", default=[], help="Public project keywords sent to GitHub, repeatable"
     )
     c.add_argument("--repo", action="append", default=[], help="Explicit public owner/name, repeatable")
+    c.add_argument("--linked", action="store_true", help="Trace only links resolved from the local index")
+    c.add_argument(
+        "--reuse",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="TRACE",
+        help="Reuse pinned reads for unchanged links with --linked, repeatable",
+    )
+    c.add_argument(
+        "--plan-only", action="store_true", help="Write the linked project plan without contacting GitHub"
+    )
     c.add_argument("--pages", type=int, default=1)
     c.add_argument("--limit", type=int, default=10)
     c.add_argument("--github-token-env", action="store_true", help="Use GITHUB_TOKEN only for GitHub")
@@ -791,16 +803,45 @@ def run(a):
             if mode == "trace-code":
                 from .trace import export as save_trace, summary, trace
 
-                report = trace(
-                    fresh,
-                    queries=a.query,
-                    repos=a.repo,
-                    limit=a.limit,
-                    pages=a.pages,
-                    session=session,
-                    progress=lambda state: save_json(a.out / "trace.json", state),
-                )
+                if a.linked:
+                    from . import linked
+
+                    if a.query or a.repo or a.pages != 1:
+                        raise ValueError("Linked mode uses indexed repositories only")
+                    prior = [data(path) for path in a.reuse]
+                    if a.plan_only:
+                        todo = linked.plan(fresh, prior)
+                        save_json(a.out / "project-plan.json", todo)
+                        return todo["totals"]
+                    if any(path.resolve() == (a.out / "trace.json").resolve() for path in a.reuse):
+                        raise ValueError("Use a fresh output for inherited evidence")
+                    report = linked.collect(
+                        fresh,
+                        prior,
+                        limit=a.limit,
+                        session=session,
+                        progress=lambda state: save_json(a.out / "trace.json", state),
+                    )
+                else:
+                    if a.reuse or a.plan_only:
+                        raise ValueError("Use --linked with --reuse or --plan-only")
+                    report = trace(
+                        fresh,
+                        queries=a.query,
+                        repos=a.repo,
+                        limit=a.limit,
+                        pages=a.pages,
+                        session=session,
+                        progress=lambda state: save_json(a.out / "trace.json", state),
+                    )
                 save_trace(report, a.out, lang=a.lang)
+                if a.linked:
+                    return dict(
+                        **summary(report),
+                        complete=report["complete"],
+                        inherited=report["reuse"]["pinned"],
+                        deferred=len(report["reuse"]["deferred"]),
+                    )
                 return summary(report)
             if mode == "audit":
                 slugs = [r["repo"] for x in fresh for r in x["repositories"]]

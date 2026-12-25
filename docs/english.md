@@ -18,6 +18,8 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 
 [Review a code queue](triage.md#reading-queue) across renamed repositories and pinned commits. A manual judgment belongs to one paper and one revision.
 
+Use `trace-code --linked --papers reviewed.json --reuse prior/trace.json --plan-only --out plan` to preview indexed targets offline. Omit `--plan-only` to inspect up to `--limit` fresh roots. Previously pinned checks cover only unchanged targets. New associations require a new read. Review partial scans, missing projects and permissions independently. [Workflow](linked.md).
+
 [Audit timed operations](efficiency.md#device-timing-audit) against a pinned benchmark grid. Compare serialized calls on one device separately from concurrent training wall time. Missing or overlapping rounds remain visible.
 
 [Check process isolation](isolation.md#replay-and-process-isolation) with independent serial and concurrent TRAIN replays. Detect cross-instance parameter sharing and withhold throughput comparisons when evidence disagrees.

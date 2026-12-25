@@ -81,15 +81,17 @@ def evaluate(db, root, prompts, *, limit=20, threads=4, include_keywords=False, 
     import numpy as np
 
     if (
-        not 1 <= len(prompts) <= 32
+        not 1 <= len(prompts) <= 256
         or any(not p.strip() for p in prompts)
         or len(set(prompts)) != len(prompts)
     ):
-        raise ValueError("Provide one to 32 distinct questions")
+        raise ValueError("Provide one to 256 distinct questions")
     if not 1 <= limit <= 250 or not 1 <= threads <= 64:
         raise ValueError("Use 1 to 250 hits per list and 1 to 64 threads")
     encoder = semantic.Encoder(root, threads=threads)
-    queries = encoder.encode(prompts)
+    # Stable blocks isolate the first questions from later additions and
+    # cap similarity memory at 32 columns for each document batch.
+    queries = [(i, encoder.encode(prompts[i : i + 32])) for i in range(0, len(prompts), 32)]
     store = semantic.vector_store(root)
     heads = defaultdict(list)
     counts = dict(all=0, observed=0)
@@ -120,15 +122,17 @@ def evaluate(db, root, prompts, *, limit=20, threads=4, include_keywords=False, 
                     (r["work"] + "\0" + semantic.fingerprint(semantic.document(p)) + "\n").encode()
                 )
             for view, entries in (("title", headings), ("extended", body)):
-                sims = semantic.matrix(store, entries, encoder) @ queries.T
-                if not np.isfinite(sims).all():
-                    raise ValueError("Non-finite similarity")
-                for subset, indices in (("all", np.arange(len(rows))), ("observed", observed)):
-                    for j in range(len(prompts)):
-                        picked = indices[np.argsort(-sims[indices, j], kind="stable")[:limit]]
-                        added = [(float(sims[i, j]), rows[i]["work"]) for i in picked]
-                        key = (subset, j, view)
-                        heads[key] = sorted(heads[key] + added, key=lambda x: (-x[0], x[1]))[:limit]
+                embedded = semantic.matrix(store, entries, encoder)
+                for start, block in queries:
+                    sims = embedded @ block.T
+                    if not np.isfinite(sims).all():
+                        raise ValueError("Non-finite similarity")
+                    for subset, indices in (("all", np.arange(len(rows))), ("observed", observed)):
+                        for j in range(len(block)):
+                            picked = indices[np.argsort(-sims[indices, j], kind="stable")[:limit]]
+                            added = [(float(sims[i, j]), rows[i]["work"]) for i in picked]
+                            key = (subset, start + j, view)
+                            heads[key] = sorted(heads[key] + added, key=lambda x: (-x[0], x[1]))[:limit]
             if progress:
                 progress(dict(counts))
     finally:

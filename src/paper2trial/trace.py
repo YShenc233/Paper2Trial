@@ -373,6 +373,12 @@ def export(report, target, *, lang="en"):
         "线索须人工核实。文件名不能证明可运行、作者身份或复用权。无命中仓库及错误见 trace.json。",
         "Verify leads manually. Paths establish neither execution, authorship nor reuse rights. See trace.json for misses and errors.",
     )
+    if "reuse" in report:
+        reused = report["reuse"]["pinned"]
+        intro += tr(
+            f" 沿用了 {reused} 个已核对版本，只复核索引中的关联。",
+            f" Reused {reused} pinned snapshots for indexed links. These are historical checks.",
+        )
     if not report["complete"]:
         intro = tr("部分结果。", "Partial result. ") + intro
     page = table_page(

@@ -122,3 +122,19 @@ def test_command(library, tmp_path, monkeypatch):
     assert main([*args, "--prompt", "needle"]) == 2
     assert main([*args, "--threads", "0"]) == 2
     assert main([*args, "--limit", "0"]) == 2
+
+
+def test_batched_questions_preserve_first_block(library, tmp_path, monkeypatch):
+    pytest.importorskip("numpy")
+    monkeypatch.setattr(semantic, "Encoder", Local)
+    prompts = [f"needle {i}" if i < 32 else f"new {i}" for i in range(257)]
+    one = blindspots.evaluate(library, tmp_path, prompts[:32], limit=1)
+    many = blindspots.evaluate(library, tmp_path, prompts[:256], limit=1)
+    assert one["comparisons"] == many["comparisons"][:64]
+    assert len(many["comparisons"]) == 512
+    assert [s["question"] for s in many["comparisons"][::2]] == list(range(1, 257))
+    assert one["digest"] == many["digest"]
+    assert many["comparisons"][0]["hits"] != many["comparisons"][64]["hits"]
+    for bad in (prompts, prompts[:32] + prompts[:1]):
+        with pytest.raises(ValueError, match="distinct"):
+            blindspots.evaluate(library, tmp_path, bad, limit=1)

@@ -229,3 +229,113 @@ def test_command_args():
         ["trace-code", "--papers", "sample.json", "--out", "out", "--repo", REPO, "--query", "samples"]
     )
     assert parsed.query == ["samples"] and parsed.repo == [REPO] and not parsed.github_token_env
+
+
+def indexed(**kwargs):
+    return work(repositories=[dict(repo=REPO, relation="listed")], **kwargs)
+
+
+def test_reuse_checks_complete_paper_identity_and_new_links():
+    from paper2trial import linked
+
+    rows = [indexed()]
+    previous = run(Offline(), repos=[REPO])
+    client = Offline()
+    same = linked.collect(rows, [previous], limit=1, session=client, delay=0)
+    assert same["complete"] and same["reuse"]["pinned"] == 1 and not client.paths
+    assert "inherited_from" not in previous["checked"][0]
+    assert same["checked"][0]["hits"] == previous["checked"][0]["hits"]
+    options = (dict(title="changed"), dict(link="https://example.org/else"), dict(doi="10.1000/change"))
+    for data in options:
+        assert linked.plan([indexed(**data)], [same])["pending"] == [REPO]
+    extra = indexed(work="w2", title="Alternative experiment")
+    added = linked.plan([*rows, extra], [same])
+    assert added["pending"] == [REPO] and not added["inherited"]
+    revised = linked.collect([*rows, extra], [same], limit=1, session=client, delay=0)
+    assert len(client.paths) == 4 and revised["complete"] and revised["reuse"]["pinned"] == 0
+    # After the new work is removed the prior matches may be reused on the original scope.
+    projected = linked.plan(rows, [revised])
+    assert projected["totals"]["pinned"] == 1
+    assert all(x["work"] == "w1" for x in projected["inherited"][0]["hits"])
+
+
+def test_linked_projection_cannot_extrapolate_to_previously_unseen_work():
+    from paper2trial import linked
+
+    prior = run(Offline(), repos=[REPO])
+    both = [indexed(), work(work="w2", title="Second effort", repositories=[])]
+    report = linked.collect(both, [prior], limit=5, session=Offline(), delay=0)
+    assert report["checked"][0]["verified_targets"] == ["w1"]
+    both[1]["repositories"] = [dict(repo=REPO)]
+    assert linked.plan(both, [report])["pending"] == [REPO]
+    prior["checked"][0]["revision"] = "main"
+    with pytest.raises(ValueError, match="commit"):
+        linked.plan([indexed()], [prior])
+
+
+def test_retry_defers_failures_and_honors_limits():
+    from paper2trial import linked
+
+    docs = [work(repositories=[dict(repo="a/first"), dict(repo="b/last")])]
+    prev = dict(papers=trace.prepare(docs), checked=[dict(repo="a/first", state="archived")], complete=True)
+    assert linked.plan(docs, [prev])["pending"] == ["b/last", "a/first"]
+    result = linked.collect(docs, [prev], limit=1, session=Offline(), delay=0)
+    assert not result["complete"] and result["reuse"]["deferred"] == ["a/first"]
+    assert len(result["checked"]) == 1
+    with pytest.raises(ValueError, match="No indexed"):
+        linked.collect([work()], [], limit=4, session=Offline())
+    with pytest.raises(ValueError, match="limit"):
+        linked.collect(docs, [], limit=501, session=Offline())
+
+
+def test_newest_dated_success_and_corruption():
+    from copy import deepcopy
+    from paper2trial import linked
+
+    prior = run(Offline(), repos=[REPO])
+    latest = deepcopy(prior)
+    latest["checked"][0].update(checked=prior["checked"][0]["checked"] + 1, revision="e" * 40)
+    for both in [[prior, latest], [latest, prior]]:
+        assert linked.plan([indexed()], both)["inherited"][0]["revision"] == "e" * 40
+    latest["checked"][0]["hits"] = [dict(work="foreign")]
+    with pytest.raises(ValueError, match="hits"):
+        linked.plan([indexed()], [latest])
+
+
+def test_index_only_cli_plan_and_read(tmp_path, monkeypatch):
+    from paper2trial import repositories, index, cli
+    from paper2trial.sources import Record
+
+    client = Offline()
+    monkeypatch.setattr(repositories, "github", lambda token: client)
+    db = index.connect(tmp_path / "library.sqlite3")
+    doc = Record(
+        "curated",
+        "row",
+        "V",
+        2024,
+        TITLE,
+        "accepted",
+        "https://example.org",
+        code="https://github.com/" + REPO,
+    )
+    with db:
+        index._upsert(db, "curated", "s1", [doc])
+        index.materialize(db)
+    path = tmp_path / "papers.json"
+    row = indexed(work=index.identity(doc))
+    row["repositories"] = [dict(repo="malicious/other")]
+    path.write_text(json.dumps(dict(items=[row])), encoding="utf8")
+    db.close()
+    out = tmp_path / "out"
+    args = ["--home", str(tmp_path), "trace-code", "--linked", "--papers", str(path), "--out", str(out)]
+    assert cli.main(args + ["--plan-only"]) == 0
+    plan = json.loads((out / "project-plan.json").read_bytes())
+    assert [s.casefold() for s in plan["pending"]] == [REPO.casefold()] and not client.paths
+    assert cli.main(args + ["--query", "invalid"]) == 2
+    assert cli.main(args) == 0 and len(client.paths) == 4
+    assert all("malicious" not in s[0] for s in client.paths)
+    inherit = ["--reuse", str(out / "trace.json")]
+    assert cli.main(args + inherit) == 2
+    assert cli.main(args[:-1] + [str(tmp_path / "second")] + inherit) == 0
+    assert len(client.paths) == 4
