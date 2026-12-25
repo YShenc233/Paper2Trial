@@ -86,6 +86,10 @@ The [sampling and constant-signal checks](quality.md) are local TRAIN-only audit
 
 For simple random samples without replacement inside fixed strata, [pair_sample](coupling.md) keeps the maximum feasible number of surviving training IDs in their original positions. The returned set has the stratified law under the stated assumptions. Order is deliberate. Compare a second fit on the very same weighted IDs after re-sorting. Use `pip install -e ".[sampling]"` for this Python API.
 
+## Which trials should continue?
+
+[Seal a shortlist](shortlist.md#audit-a-continuation-rule) from early VALID scores and a later plan. Replay every method, including those that would be dropped. Verify training prefixes and quantify the cost of pruning separately from the cost of choosing one model for multiple outcomes. The offline table keeps per-case results and the exact random-subset expectation together.
+
 ## Repeated validation contrasts
 
 Use `paper2trial contrast policy.json early late --out reports/repeat` to compare a single candidate to the original control and registered rivals. Each folder holds a plan and its records. Only the half-open `budget.valid_percent` interval and optional snapshot pin can vary. [Create a policy](contrast.md) with plan pins, case and median gain thresholds, a final endpoint and an optional proxy before seeing outcomes. The report distinguishes gains on a proxy from changes in the endpoint. Check the intersection of winning cases across all periods and comparators. A favorable decision calls for a new evaluation. Range and ID checks alone cannot establish independent units or rule out data leaks in the upstream trainer.

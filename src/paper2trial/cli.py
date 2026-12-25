@@ -203,6 +203,17 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("shortlist", "Seal early choices using the later plan only")
+    c.add_argument("rule", type=Path)
+    c.add_argument("early", type=Path)
+    c.add_argument("late_plan", type=Path)
+    output(c)
+    c = cmd("replay", "Audit a sealed shortlist on complete VALID trajectories")
+    c.add_argument("lock", type=Path)
+    c.add_argument("early", type=Path)
+    c.add_argument("late", type=Path)
+    c.add_argument("--pin", required=True)
+    output(c)
     c = cmd("contrast", "Distinguish repeated endpoint gains from proxy improvements")
     c.add_argument("policy", type=Path)
     c.add_argument("panels", nargs="+", type=Path)
@@ -251,6 +262,21 @@ def run(a):
         )
         write_quality(report, a.out, a.lang)
         return {k: v for k, v in report.items() if k != "runs"}
+    if mode in {"shortlist", "replay"}:
+        from . import shortlist
+        from .stability import read_pair
+
+        if mode == "shortlist":
+            try:
+                rule = shortlist.Rule(**data(a.rule))
+            except TypeError as exc:
+                raise ValueError("Invalid shortlist rule") from exc
+            locked = shortlist.seal(rule, *read_pair(a.early), Plan.read(a.late_plan))
+            shortlist.export_seal(locked, a.out)
+            return {"pin": locked["pin"], "cases": len(locked["selections"])}
+        result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
+        shortlist.export(result, a.out, a.lang)
+        return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
     if mode == "contrast":
         from .contrast import Contrast, compare, export as write_contrast
         from .stability import read_pair
