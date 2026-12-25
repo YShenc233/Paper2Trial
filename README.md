@@ -73,7 +73,7 @@ paper2trial --lang zh coverage --years 2022:2026 --out reports/library
 
 用 `--anthology` 选取 ACL Anthology 主卷，用 `--rss` 选取 Robotics: Science and Systems 的正式目录。可用 `--venue ACL` 或 `--venue RSS` 单独更新。运行清单记录版本、未列出的年份和失败分区。详见[会议卷与收录边界](docs/sources.md#会议卷与收录边界)。
 
-用 `--programs` 补充 BMVC、ICASSP 与 RecSys 2026 官方目录。在更新前保存旧索引，运行 `editions --prior previous.sqlite3 --out changes` 查找同题名的不同版本和移出的代码证据。详见[年度目录与论文版本](docs/editions.md)。
+用 `--programs` 接入 2026 年的 ICSE、AutoML、ACM MM、CIKM、BMVC、ICASSP 和 RecSys 官方资料。收录状态随来源区分。同一篇 ACM MM 论文的口头报告和海报只计一次。在更新前保存旧索引，运行 `editions --prior previous.sqlite3 --out changes` 查找同题名的不同版本和移出的代码证据。详见[年度目录与论文版本](docs/editions.md)。
 
 ## 复核会议分轨，按需补全摘要
 

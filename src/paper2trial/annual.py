@@ -1,6 +1,6 @@
 """Audited annual programs for recent years not covered by the bulk feeds.
 
-Use only the three reviewed HTML formats. Check the venue, identifiers and
+Use only the reviewed HTML and JSON formats. Check the venue, identifiers and
 track sizes before committing. Never request a URL extracted from the HTML.
 """
 
@@ -13,11 +13,13 @@ import hashlib
 import json
 import re
 
+from . import program_tracks
 from .feeds import _partition
 from .sources import Record, norm
 
 
 PROGRAMS = {
+    **{(slug, 2026): url for slug, url in program_tracks.PAGES.items()},
     ("icassp", 2026): "https://cmsworkshops.com/ICASSP2026/papers/accepted_papers.php",
     ("bmvc", 2026): "https://bmvc2026.bmva.org/proceedings/",
     ("recsys", 2026): "https://recsys.acm.org/recsys26/contributions/",
@@ -156,6 +158,8 @@ def _checked(rows, slug):
 def parse(buf, slug, year):
     if (slug, year) not in PROGRAMS:
         raise ValueError("Unknown annual program")
+    if slug in program_tracks.PAGES:
+        return program_tracks.parse(buf, slug)
     text = re.sub(r"<!--.*?-->", "", buf.decode("utf-8"), flags=re.S)
     s = re.sub(r"\s+", " ", text)
     if "</html>" not in s.lower():
@@ -176,8 +180,9 @@ def snapshot(folder, slug, year, *, session, refresh=False):
             if resp.status_code != 200 or resp.url != url:
                 raise ValueError("Unexpected program response")
             b = bytearray()
+            cap = 16_000_000 if slug == "mm" else LIMIT
             for chunk in resp.iter_content(65536):
-                if len(b) + len(chunk) > LIMIT:
+                if len(b) + len(chunk) > cap:
                     raise ValueError("Oversized program")
                 b.extend(chunk)
             if (
@@ -197,8 +202,11 @@ def snapshot(folder, slug, year, *, session, refresh=False):
 def records(path, slug, venue, year):
     url = PROGRAMS[slug, year]
     with gzip.open(path, "rt", encoding="utf8") as f:
-        rows = _checked([json.loads(line) for line in f], slug)
-    for row in rows:
+        rows = [json.loads(line) for line in f]
+    if slug in program_tracks.PAGES:
+        yield from program_tracks.records(rows, slug, venue)
+        return
+    for row in _checked(rows, slug):
         track = row["track"]
         number = row["id"]
         doi = row["doi"]

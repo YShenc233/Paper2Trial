@@ -22,6 +22,13 @@ paper2trial --lang zh coverage --years 2022:2026 --out coverage
 * [BMVC 2026](https://bmvc2026.bmva.org/proceedings/) 的 405 个编号分别核对论文页面。来自这两个来源的题名记录没有增补虚构摘要。在需要摘要的分析中明确检查覆盖率。
 * [RecSys 2026](https://recsys.acm.org/recsys26/contributions/) 的 263 行保留全部九类标签。65 行长文与 29 行短文合并为 92 个研究 DOI，其他 169 行进入 `secondary`。有三个 DOI 重复出现，其中一个使用两个题名。按[出版方登记](https://api.crossref.org/works/10.1145/3773078.3831839)统一该条记录的词语和数学符号。快照保留两个原题名。
 
+* [ICSE 2026 研究轨](https://conf.researchr.org/track/icse-2026/icse-2026-research-track)只读取录用表格。321 个条目与[会方统计](https://icse2026.hotcrp.com/)一致。日程内的重复条目不进入计数。研究轨以外的期刊展示、工作坊分别核查。
+* [AutoML 2026](https://2026.automl.cc/accepted-papers/)录用页中的 ABCD 10 篇与 Methods 15 篇进入 `accepted`。两个轨道可能共用同一个投稿数字，因此同时保留轨道和 OpenReview 标识。排除 14 个晚期摘要和 5 场已发表工作展示。
+* [ACM MM 2026](https://2026.acmmm.org/site/technical-programme.html)主轨的 162 场口头报告都有相同编号、标题和摘要的海报。合并后有 1,703 篇，其中 1,701 篇带摘要，全部记为 `indexed`。同时保留两种展示的标志。适配器只保留书目信息和摘要，舍弃原始日程中列出的作者邮箱。
+* [CIKM 2026 日程](https://cikm2026.diag.uniroma1.it/cikm-program/CIKM2026_program.html)中，596 篇长文、234 篇短文和 86 篇应用研究记为 `indexed`。45 篇资源和 44 篇演示记为 `secondary`。1,005 个 DOI 分别核对，从给定链接中提取标识后重建出版方入口。
+
+日程能说明会上列出了哪些论文。只有录用记录和投稿总数的口径都匹配时，才可以谈对应的录用率。新出现的同名论文还需核对作者、版本或出版说明。
+
 适配器只请求固定的官方 HTTPS 地址，不下载论文或执行外链代码。条目数、分轨、论文编号和下载长度通过检查后才更新本地分区。网页改变时先复核结构和总数。`not-listed` 表示适配器尚未支持这个组合。
 
 ## 比较两次索引
