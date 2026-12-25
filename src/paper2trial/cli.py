@@ -203,6 +203,13 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("eras", "Audit TRAIN coverage across declared source regimes")
+    c.add_argument("blocks", type=Path)
+    c.add_argument("periods", type=Path)
+    c.add_argument(
+        "--propose", type=int, metavar="SEED", help="Propose a quota-matched alternative with this seed"
+    )
+    output(c)
     c = cmd("shortlist", "Seal early choices using the later plan only")
     c.add_argument("rule", type=Path)
     c.add_argument("early", type=Path)
@@ -252,6 +259,12 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "eras":
+        from .eras import audit_files, export
+
+        report = audit_files(a.blocks, a.periods, seed=a.propose)
+        export(report, a.out, a.lang)
+        return {"pin": report["pin"], "decision": report["decision"], **report["summary"]}
     if mode in {"sampling", "plateaus"}:
         from .quality import sample_file, signal_file, export as write_quality
 

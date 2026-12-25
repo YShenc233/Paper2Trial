@@ -16,6 +16,7 @@ Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工�
 | 哪些仓库可访问且有可识别的许可证？ | `licensed/papers.html`，附默认分支提交和检查时间 |
 | 哪些证据还缺原文或代码核验？ | `review/evidence.json` 与 `review/decisions.json` |
 | 有哪些可迁移的主题？ | `topics.html` 可检索年度占比、分母和论文样例 |
+| 快速子集是否漏掉设备更换或其他时期？ | [按时期核查抽样和建议名单](docs/eras.md)，离线 HTML 和 JSON |
 | 按短训保留两个候选会错过谁？ | [锁定早筛清单并复核单模型代价](docs/shortlist.md)，离线表格和 JSON |
 | 短训练的排名可信吗？ | `stability.md` 与 `stability.json`，含并列处理和选错代价 |
 | 方法真的更好吗？ | `review.html`、逐对结果和下一步核验建议 |
