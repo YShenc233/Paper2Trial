@@ -90,6 +90,8 @@ For simple random samples without replacement inside fixed strata, [pair_sample]
 
 [Check time regimes](eras.md#audit-train-coverage-over-time) before screening. Compare the proposed training subset with the available periods, flag mixed blocks and optionally apportion a separate list under the original budget.
 
+[Quantify the risk of missing a rare label](support.md#label-support-at-a-fixed-budget) under equal annotation budgets with finite-population TRAIN counts.
+
 [Seal a shortlist](shortlist.md#audit-a-continuation-rule) from early VALID scores and a later plan. Replay every method, including those that would be dropped. Verify training prefixes and quantify the cost of pruning separately from the cost of choosing one model for multiple outcomes. The offline table keeps per-case results and the exact random-subset expectation together.
 
 ## Repeated validation contrasts

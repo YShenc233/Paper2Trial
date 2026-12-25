@@ -203,6 +203,9 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("support", "Compute TRAIN label-support risk under stratified sampling")
+    c.add_argument("design", type=Path)
+    output(c)
     c = cmd("eras", "Audit TRAIN coverage across declared source regimes")
     c.add_argument("blocks", type=Path)
     c.add_argument("periods", type=Path)
@@ -259,6 +262,12 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "support":
+        from .support import audit, export
+
+        report = audit(data(a.design))
+        export(report, a.out, a.lang)
+        return {"pin": report["pin"], "budget": report["budget"], "designs": len(report["designs"])}
     if mode == "eras":
         from .eras import audit_files, export
 
