@@ -183,6 +183,12 @@ def parser():
         if name == "audit":
             c.add_argument("--refresh", action="store_true")
         output(c)
+    c = cmd("triage", "Deduplicate pinned code leads and prioritize source review offline")
+    c.add_argument("--papers", type=Path, required=True)
+    c.add_argument("--trace", type=Path, action="append", required=True)
+    c.add_argument("--notes", type=Path, help="Optional task-specific judgments for exact revisions")
+    c.add_argument("--question", type=int, help="Restrict to one question in a blindspots report")
+    output(c)
     c = cmd("trace-code", "Cross-check local papers against public GitHub projects at pinned commits")
     c.add_argument("--papers", type=Path, required=True)
     c.add_argument(
@@ -348,6 +354,17 @@ def run(a):
             "arms": len(report["arms"]),
             "final_size": report["final_size"],
         }
+    if mode == "triage":
+        from . import triage
+
+        result = triage.build(
+            data(a.papers)["items"],
+            [data(path) for path in a.trace],
+            decisions=data(a.notes) if a.notes else None,
+            question=a.question,
+        )
+        triage.export(result, a.out, a.lang)
+        return {"pin": result["pin"], **result["summary"]}
     if mode == "spans":
         from . import spans
 
