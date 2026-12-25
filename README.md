@@ -111,6 +111,10 @@ paper2trial check reports/checked-02
 
 先把上一轮完成的审阅与本轮新生成的空白审阅包对齐。任务、原文证据、仓库版本或许可变化会使相应条目退回待审。默认连检索近邻的变化也要复查。只在确认变化限于检索列表时加 `--allow-rank-changes`。过期的代码适配仍需复审。输出的 `changes.json` 逐篇解释处理原因，`review.html` 可离线搜索反例和消融，两个输入目录保持原样。实验前单独绑定新版本的代码。
 
+## 核对验证对象
+
+用 `paper2trial --lang zh populations examples/populations.json --out reports/populations` 区分未见对象和同一对象的后续时段，检查实际支持区间、重叠、时间顺序与要求间距。报告同时给出案例数和去重对象数，无需模型分数。见[范围格式与反例](docs/populations.md)。
+
 ## 检查真实训练样本
 
 ```bash

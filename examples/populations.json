@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "case": "thermostat",
+      "namespace": "sample",
+      "claim": "later",
+      "gap": 10,
+      "fit": [
+        [
+          "house-A",
+          0,
+          90
+        ]
+      ],
+      "evaluate": [
+        [
+          "house-A",
+          100,
+          150
+        ]
+      ]
+    },
+    {
+      "case": "fan",
+      "namespace": "sample",
+      "claim": "unseen",
+      "gap": 0,
+      "fit": [
+        [
+          "house-A",
+          0,
+          90
+        ]
+      ],
+      "evaluate": [
+        [
+          "house-B",
+          0,
+          50
+        ]
+      ]
+    }
+  ]
+}

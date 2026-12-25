@@ -288,6 +288,9 @@ def parser():
     c.add_argument("--pin")
     c.add_argument("--labels", type=Path, help="Retrospective TRAIN counts for a sealed plan")
     output(c)
+    c = cmd("populations", "Audit unit identities, shared samples, time order and evaluation claims")
+    c.add_argument("design", type=Path)
+    output(c)
     c = cmd("support", "Compute TRAIN label-support risk under stratified sampling")
     c.add_argument("design", type=Path)
     output(c)
@@ -419,6 +422,15 @@ def run(a):
             "calendar": sealed["calendar"],
             "eligible": sealed["eligible"],
             "analysis": audit["pin"] if audit else None,
+        }
+    if mode == "populations":
+        from . import populations
+
+        report = populations.audit(populations.read(a.design))
+        populations.export(report, a.out, a.lang)
+        return {
+            **{k: report[k] for k in ("pin", "cases", "distinct_evaluation_units", "counts", "mixed")},
+            "errors": report["flagged_cases"],
         }
     if mode == "support":
         from .support import audit, export

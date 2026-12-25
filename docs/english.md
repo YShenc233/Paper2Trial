@@ -95,6 +95,18 @@ The first argument is a completed review and the second is a fresh unreviewed pa
 Use `bind` to join approved decisions, named local source files and an explicit experiment matrix. See the [registry and Python example](bridge.md). The host program passes its own function to `run_bound`. The framework never imports an implementation from a paper or a review string. The function receives a job and a copy of the budget. Return only the observation fields. Provide a finite job limit and place a `STOP` marker in the registered directory to stop between jobs. Prior successes, explicit failures and stopped results stay in the record. Source digests detect drift. They do not authenticate a reviewer or enforce data isolation.
 
 
+## Which population did you evaluate?
+
+```bash
+paper2trial populations examples/populations.json --out reports/populations
+```
+
+Each case describes one fit and the evaluation population for that fit. Supply `[unit, start, end]` using stable string IDs and nonnegative integer half-open intervals. Give all data that influenced fitting, including adaptation and known pretraining. Use the original common timeline and include actual feature and target support. Recording a shared fit separately for each task can hide overlap unless every case includes all sources of that fit.
+
+The `unseen` claim requires no fitted data for any evaluation unit. The `later` claim requires prior data from each evaluation unit with all fit intervals ending before or at evaluation. The `describe` setting also permits earlier or interleaved ranges. Shared observations and insufficient `gap` always flag a case. Within-side intervals are merged first. Units are deduplicated by namespace and normalized ID. Different source systems with common people need explicit entity resolution. Missing data lineage, aliases and broken clocks remain outside the audit.
+
+The JSON and HTML reports include mixed populations and distinct units, without loading predictions. Exit codes are 0 for a clean audit, 1 for recorded issues and 2 for invalid input. The number of unique units is not a proof of statistical independence.
+
 ## Training sample integrity
 
 The [sampling and constant-signal checks](quality.md) are local TRAIN-only audits. Run `paper2trial sampling draw.csv --out reports/draw` with one row per (series, tick). A blank weight means the observation was absent. A zero-weight observation remains in the draw. Separate deliberate removals from incidental turnover and compare normalized mass on common observations. Use `paper2trial plateaus bins.csv --step 8 --duration 3600 --floor 50 --out reports/static` for a fixed grid. Missing bins break a run. Exact equality is a reason for source review. Neither command filters a dataset.
