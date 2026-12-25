@@ -1,4 +1,4 @@
-"""Machine-readable evidence from four public 2026 conference programs.
+"""Machine-readable evidence from six public 2026 conference programs.
 
 Only titles, abstracts, tracks and identifiers cross the cache boundary.
 A schedule attests to a listing. Only explicit acceptance lists confer
@@ -11,9 +11,12 @@ from html import unescape
 import json
 import re
 
+from . import conference_lists
 from .sources import Record, norm
 
 PAGES = {
+    "corl": "https://2026.corl.org/program/accepted-papers",
+    "icdm": "https://icdm2026.neu.edu.cn/DetailedSessions/list.htm",
     "icse": "https://conf.researchr.org/track/icse-2026/icse-2026-research-track",
     "automl": "https://2026.automl.cc/accepted-papers/",
     "cikm": "https://cikm2026.diag.uniroma1.it/cikm-program/CIKM2026_program.html",
@@ -22,6 +25,8 @@ PAGES = {
 MM_PROGRAM = "https://2026.acmmm.org/site/technical-programme.html"
 CIKM_PREFIX = {"FULL": "cfp", "SHORT": "csp", "APPLIED": "cap", "RESOURCE": "crp", "DEMO": "cde"}
 SIZES = {
+    "corl": {"poster": 594, "oral and poster": 21, "spotlight and poster": 72},
+    "icdm": {"research long": 127, "research short": 114, "applied long": 41, "applied short": 42},
     "icse": {"Research Track": 321},
     "automl": {"ABCD Track": 10, "Methods Track": 15},
     "cikm": {"FULL": 596, "SHORT": 234, "APPLIED": 86, "RESOURCE": 45, "DEMO": 44},
@@ -132,7 +137,7 @@ def _mm(s):
 
 
 def status(slug, track):
-    if slug in {"automl", "icse"}:
+    if slug in {"automl", "icse", "corl"}:
         return "accepted"
     if slug == "cikm" and track in {"RESOURCE", "DEMO"}:
         return "secondary"
@@ -159,6 +164,8 @@ def checked(rows, slug):
         if track not in SIZES[slug]:
             raise ValueError("Unexpected track")
         patterns = {
+            "corl": r"[A-Za-z0-9]{10}",
+            "icdm": r"DM[1-9][0-9]{2,3}",
             "icse": r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",
             "automl": re.escape(track.split()[0]) + r"-[1-9][0-9]{0,4}",
             "cikm": CIKM_PREFIX.get(track, "") + r"[0-9]{1,6}",
@@ -174,9 +181,12 @@ def checked(rows, slug):
         if slug == "automl":
             if not re.fullmatch(r"[0-9a-zA-Z_-]{10}", forum):
                 raise ValueError("Invalid forum")
+        elif slug == "corl":
+            if key != forum:
+                raise ValueError("Poster does not match its forum")
         elif forum:
             raise ValueError("Unexpected forum")
-        if slug in {"icse", "automl"} and obj["abstract"]:
+        if slug in {"icse", "automl", "corl", "icdm"} and obj["abstract"]:
             raise ValueError("Unexpected abstract")
         ext = doi or forum or key
         title = norm(obj["title"])
@@ -200,14 +210,23 @@ def parse(buf, slug):
         text = clean(re.sub(r"<!--.*?-->", "", text, flags=re.S))
         if "</html>" not in text.lower():
             raise ValueError("Truncated conference page")
-    parser = {"icse": _icse, "automl": _automl, "mm": _mm, "cikm": _cikm}[slug]
     pin = sha256(buf).hexdigest()
+    if slug in {"icdm", "corl"}:
+        roster = {"icdm": conference_lists.icdm, "corl": conference_lists.corl}[slug]
+        entries = [
+            dict(row(key, track, title, forum=forum), page_sha256=pin)
+            for key, track, title, forum in roster(text, SIZES[slug])
+        ]
+        return checked(entries, slug)
+    parser = {"icse": _icse, "automl": _automl, "mm": _mm, "cikm": _cikm}[slug]
     return checked([dict(item, page_sha256=pin) for item in parser(text)], slug)
 
 
 def records(rows, slug, venue):
     for obj in checked(rows, slug):
         link = MM_PROGRAM if slug == "mm" else PAGES[slug]
+        if slug == "icdm":
+            link += "#paper-" + obj["id"]
         if obj["forum"]:
             link = "https://openreview.net/forum?id=" + obj["forum"]
         if obj["doi"]:

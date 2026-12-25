@@ -12,6 +12,7 @@
 
 ```bash
 paper2trial sync --years 2026 --programs
+paper2trial sync --years 2026 --programs --venue CoRL --venue ICDM
 paper2trial index --years 2022:2026
 paper2trial --lang zh coverage --years 2022:2026 --out coverage
 ```
@@ -22,6 +23,8 @@ paper2trial --lang zh coverage --years 2022:2026 --out coverage
 * [BMVC 2026](https://bmvc2026.bmva.org/proceedings/) 的 405 个编号分别核对论文页面。来自这两个来源的题名记录没有增补虚构摘要。在需要摘要的分析中明确检查覆盖率。
 * [RecSys 2026](https://recsys.acm.org/recsys26/contributions/) 的 263 行保留全部九类标签。65 行长文与 29 行短文合并为 92 个研究 DOI，其他 169 行进入 `secondary`。有三个 DOI 重复出现，其中一个使用两个题名。按[出版方登记](https://api.crossref.org/works/10.1145/3773078.3831839)统一该条记录的词语和数学符号。快照保留两个原题名。
 
+* [CoRL 2026 录用页](https://2026.corl.org/program/accepted-papers)列有 687 张海报。每一场口头或重点报告都须与海报在 OpenReview 编号、题名、海报场次、展位和报告场次上相符。合并后 594 篇仅有海报，21 篇兼有口头报告，72 篇兼有重点报告。687 篇记为 `accepted`。程序只解析内嵌的静态名单。页面外壳可能变化，核对时分别记录页面摘要和提取出的条目。
+* [ICDM 2026 现场日程](https://icdm2026.neu.edu.cn/DetailedSessions/list.htm)列出 34 场、324 篇。研究轨长文 127 篇、短文 114 篇，应用轨长文 41 篇、短文 42 篇。按论文编号核对页面锚点与显示标签，保留分轨和长短标记。全部记为 `indexed`，不能由此推算大会录用总量或录用率。
 * [ICSE 2026 研究轨](https://conf.researchr.org/track/icse-2026/icse-2026-research-track)只读取录用表格。321 个条目与[会方统计](https://icse2026.hotcrp.com/)一致。日程内的重复条目不进入计数。研究轨以外的期刊展示、工作坊分别核查。
 * [AutoML 2026](https://2026.automl.cc/accepted-papers/)录用页中的 ABCD 10 篇与 Methods 15 篇进入 `accepted`。两个轨道可能共用同一个投稿数字，因此同时保留轨道和 OpenReview 标识。排除 14 个晚期摘要和 5 场已发表工作展示。
 * [ACM MM 2026](https://2026.acmmm.org/site/technical-programme.html)主轨的 162 场口头报告都有相同编号、标题和摘要的海报。合并后有 1,703 篇，其中 1,701 篇带摘要，全部记为 `indexed`。同时保留两种展示的标志。适配器只保留书目信息和摘要，舍弃原始日程中列出的作者邮箱。
