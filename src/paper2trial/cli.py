@@ -346,6 +346,10 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("reading-changes", "Compare two fixed-query blindspots reports and isolate new reading")
+    c.add_argument("previous", type=Path)
+    c.add_argument("current", type=Path)
+    output(c)
     c = cmd("changes", "Read only changed studies between two progress inventories")
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
@@ -552,6 +556,13 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "reading-changes":
+        from .reading_changes import compare as compare_readings, export as write_readings
+        from .populations import read
+
+        delta = compare_readings(read(a.previous), read(a.current))
+        write_readings(delta, a.out, a.lang)
+        return {**delta["summary"], "pin": delta["pin"]}
     if mode == "changes":
         from .changes import compare as compare_inventories, export as write_changes
         from .populations import read

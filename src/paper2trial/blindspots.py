@@ -12,6 +12,13 @@ from .rank import code_options
 from .views import cell, link, num, table_page
 
 
+def reading_fingerprint(row, include_keywords):
+    """Pin full local reading fields even when the encoder truncates a long abstract."""
+    from .trials import digest as pin
+
+    return pin([row["title"], row["keywords"] if include_keywords else "", row["abstract"] or ""])
+
+
 def choose_works(db, items):
     """Resolve work IDs against the local index, ignoring any supplied abstracts and links."""
     expected = {}
@@ -162,6 +169,7 @@ def evaluate(db, root, prompts, *, limit=20, threads=4, include_keywords=False, 
         item = {k: r[k] for k in ("work", "title", "year", "venue", "link", "status", "doi", "doi_count")}
         item.update(
             with_abstract=bool((r["abstract"] or "").strip()),
+            reading_fingerprint=reading_fingerprint(r, include_keywords),
             repositories=code_options(db, w),
             appearances=evidence,
         )

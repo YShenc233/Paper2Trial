@@ -34,6 +34,8 @@ Use `trace-code --linked --papers reviewed.json --reuse prior/trace.json --plan-
 
 [Dual retrieval](blindspots.md#dual-retrieval) keeps titles missed by one ranking and separates incomplete abstract coverage from rank changes.
 
+After updating the index, use [reading-changes](reading-changes.md#english) on two fixed-query snapshots to isolate papers that need review. It compares the recorded code evidence and full reading text fingerprints offline.
+
 ## A broader search
 
 ```bash
