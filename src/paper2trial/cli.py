@@ -346,6 +346,11 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("reuse", "Audit repeated validation coverage across registered studies")
+    c.add_argument("manifest", type=Path)
+    c.add_argument("panels", nargs="+", type=Path)
+    c.add_argument("--pin", required=True, help="Expected validation manifest fingerprint")
+    output(c)
     c = cmd("tradeoffs", "Explain what paired validation wins cost under the original checks")
     c.add_argument("folder", type=Path)
     c.add_argument("--pin", required=True, help="Expected plan fingerprint")
@@ -533,6 +538,12 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "reuse":
+        from .reuse import inspect, export as write_reuse
+
+        outcome = inspect(a.manifest, a.panels, pin=a.pin)
+        write_reuse(outcome, a.out, a.lang)
+        return {k: outcome[k] for k in ("manifest", "guidance", "totals", "pin")}
     if mode == "tradeoffs":
         from .tradeoffs import inspect, export as write_tradeoffs
 

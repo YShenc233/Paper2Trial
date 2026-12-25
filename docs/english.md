@@ -156,6 +156,8 @@ Run [followup](followup.md#follow-up-from-a-completed-comparison) on a complete 
 
 ## Which cases paid for a validation win?
 
+Audit [repeated validation coverage](reuse.md) across studies with different windows, budgets or methods. Distinguish new coordinates from new units and preserve the original verdicts.
+
 Use [tradeoffs](tradeoffs.md) to inspect wins, costs and unresolved checks on the same paired cases. Original decisions stay visible. A gain on one case cannot fill a missing outcome on another.
 
 ## Repeated validation contrasts
