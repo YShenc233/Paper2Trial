@@ -9,9 +9,9 @@ from collections import Counter
 from statistics import mean, median
 import json
 from pathlib import Path
-import re
 
 from . import bridge
+from .identity import validate_field
 from .trials import digest, review
 
 CUES = {
@@ -47,19 +47,7 @@ def compare(folder: Path, project: Path, method: str, *, trace=None):
     direction = 1 if plan.directions[primary] == "min" else -1
     index = {(r["method"], r["case"], r["seed"]): r for r in rows}
     if trace is not None:
-        if trace in {
-            "plan",
-            "binding",
-            "budget_id",
-            "train_id",
-            "valid_id",
-            *plan.pairing,
-        } or not re.fullmatch("[a-zA-Z][a-zA-Z_0-9]{0,63}", trace):
-            raise ValueError("Use a per-method SHA-256 field, not a pairing identifier")
-        if any(
-            not isinstance(r.get(trace), str) or not re.fullmatch("[a-f0-9]{64}", r[trace]) for r in rows
-        ):
-            raise ValueError("Every observation must carry the requested trace")
+        validate_field(plan, rows, trace)
     target = {x["case"]: x for x in report["cases"] if x["method"] == method}
     reasons = focus["reasons"]
     evidence = {"prior": [primary]}

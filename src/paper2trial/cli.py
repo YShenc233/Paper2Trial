@@ -214,6 +214,13 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("identity", "Compare trace identities across paired, registered observations")
+    c.add_argument("run", type=Path)
+    c.add_argument("--project", type=Path, required=True)
+    c.add_argument("--trace", required=True)
+    c.add_argument("--upstream")
+    c.add_argument("--kind", choices=("artifact", "predictions"), default="artifact")
+    output(c)
     c = cmd("exposure", "Audit permutations and minibatch exposure on TRAIN")
     c.add_argument("pool", type=Path)
     c.add_argument("trace", type=Path)
@@ -281,6 +288,12 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "identity":
+        from .identity import compare, export
+
+        report = compare(a.run, a.project, trace=a.trace, upstream=a.upstream, kind=a.kind)
+        export(report, a.out, a.lang)
+        return {"pin": report["pin"], **report["summary"]}
     if mode == "exposure":
         from .exposure import audit_files, export
 
