@@ -257,6 +257,13 @@ def parser():
     c.add_argument("--tail-steps", type=int, default=1)
     c.add_argument("--arm", action="append")
     output(c)
+    c = cmd("spans", "Compare duration, request count and label support on a TRAIN calendar")
+    c.add_argument("calendar", type=Path)
+    c.add_argument("--propose", type=int, metavar="SEED", help="Couple uniform requests across widths")
+    c.add_argument("--plan", type=Path)
+    c.add_argument("--pin")
+    c.add_argument("--labels", type=Path, help="Retrospective TRAIN counts for a sealed plan")
+    output(c)
     c = cmd("support", "Compute TRAIN label-support risk under stratified sampling")
     c.add_argument("design", type=Path)
     output(c)
@@ -340,6 +347,25 @@ def run(a):
             "samples": report["samples"],
             "arms": len(report["arms"]),
             "final_size": report["final_size"],
+        }
+    if mode == "spans":
+        from . import spans
+
+        calendar = data(a.calendar)
+        audit = None
+        if any(x is not None for x in (a.plan, a.labels, a.pin)):
+            if not (a.plan and a.labels and a.pin) or a.propose is not None:
+                raise ValueError("Supply --plan, --pin and --labels together without --propose")
+            sealed = data(a.plan)
+            audit = spans.audit(calendar, sealed, data(a.labels), pin=a.pin)
+        else:
+            sealed = spans.plan(calendar, seed=a.propose)
+        spans.export(sealed, a.out, report=audit, lang=a.lang)
+        return {
+            "pin": sealed["pin"],
+            "calendar": sealed["calendar"],
+            "eligible": sealed["eligible"],
+            "analysis": audit["pin"] if audit else None,
         }
     if mode == "support":
         from .support import audit, export

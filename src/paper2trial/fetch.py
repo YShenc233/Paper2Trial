@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 from urllib.parse import urlsplit
 
 import requests
@@ -42,7 +43,17 @@ def save_json(path: Path, payload: object) -> None:
         partial.write_text(
             json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf8"
         )
-        partial.replace(path)
+        # A short-lived reader can hold the destination open on Windows.
+        # Reuse the finished temporary file and never unlink the prior record.
+        for delay in (0, 0.025, 0.05, 0.1, 0.2):
+            if delay:
+                time.sleep(delay)
+            try:
+                partial.replace(path)
+                break
+            except PermissionError:
+                if delay == 0.2:
+                    raise
     finally:
         partial.unlink(missing_ok=True)
 
