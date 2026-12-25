@@ -346,6 +346,9 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("ordinal", "Allocate a label budget under an uncertain residual SD order")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("reuse", "Audit repeated validation coverage across registered studies")
     c.add_argument("manifest", type=Path)
     c.add_argument("panels", nargs="+", type=Path)
@@ -538,6 +541,15 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "ordinal":
+        from .ordinal import design, verify, export as write_ordinal
+        from .populations import read
+
+        spec = read(a.spec)
+        outcome = design(spec)
+        verify(spec, outcome)
+        write_ordinal(outcome, a.out, a.lang)
+        return {k: outcome[k] for k in ("plan", "budget", "order", "fraction", "pin")}
     if mode == "reuse":
         from .reuse import inspect, export as write_reuse
 

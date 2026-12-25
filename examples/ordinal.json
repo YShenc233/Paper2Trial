@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "order": "adjacent",
+  "budget": 16,
+  "finite": true,
+  "strata": [
+    {
+      "name": "band 1",
+      "size": 100,
+      "lower": 2,
+      "upper": 100
+    },
+    {
+      "name": "band 2",
+      "size": 100,
+      "lower": 2,
+      "upper": 100
+    },
+    {
+      "name": "band 3",
+      "size": 100,
+      "lower": 2,
+      "upper": 100
+    },
+    {
+      "name": "band 4",
+      "size": 100,
+      "lower": 2,
+      "upper": 100
+    }
+  ]
+}
