@@ -194,6 +194,15 @@ def parser():
     c.add_argument("plan", type=Path)
     c.add_argument("records", type=Path)
     output(c)
+    c = cmd("sampling", "Compare actual training IDs and loss weights across two draws")
+    c.add_argument("manifest", type=Path)
+    output(c)
+    c = cmd("plateaus", "Flag exact static spells on a complete training grid")
+    c.add_argument("signals", type=Path)
+    c.add_argument("--step", type=int, required=True)
+    c.add_argument("--duration", type=int, required=True)
+    c.add_argument("--floor", type=float, required=True)
+    output(c)
     c = cmd("contrast", "Distinguish repeated endpoint gains from proxy improvements")
     c.add_argument("policy", type=Path)
     c.add_argument("panels", nargs="+", type=Path)
@@ -232,6 +241,16 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode in {"sampling", "plateaus"}:
+        from .quality import sample_file, signal_file, export as write_quality
+
+        report = (
+            sample_file(a.manifest)
+            if mode == "sampling"
+            else signal_file(a.signals, a.step, a.duration, a.floor)
+        )
+        write_quality(report, a.out, a.lang)
+        return {k: v for k, v in report.items() if k != "runs"}
     if mode == "contrast":
         from .contrast import Contrast, compare, export as write_contrast
         from .stability import read_pair

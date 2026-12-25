@@ -80,6 +80,10 @@ The first argument is a completed review and the second is a fresh unreviewed pa
 Use `bind` to join approved decisions, named local source files and an explicit experiment matrix. See the [registry and Python example](bridge.md). The host program passes its own function to `run_bound`. The framework never imports an implementation from a paper or a review string. The function receives a job and a copy of the budget. Return only the observation fields. Provide a finite job limit and place a `STOP` marker in the registered directory to stop between jobs. Prior successes, explicit failures and stopped results stay in the record. Source digests detect drift. They do not authenticate a reviewer or enforce data isolation.
 
 
+## Training sample integrity
+
+The [sampling and constant-signal checks](quality.md) are local TRAIN-only audits. Run `paper2trial sampling draw.csv --out reports/draw` with one row per (series, tick). A blank weight means the observation was absent. A zero-weight observation remains in the draw. Separate deliberate removals from incidental turnover and compare normalized mass on common observations. Use `paper2trial plateaus bins.csv --step 8 --duration 3600 --floor 50 --out reports/static` for a fixed grid. Missing bins break a run. Exact equality is a reason for source review. Neither command filters a dataset.
+
 ## Repeated validation contrasts
 
 Use `paper2trial contrast policy.json early late --out reports/repeat` to compare a single candidate to the original control and registered rivals. Each folder holds a plan and its records. Only the half-open `budget.valid_percent` interval and optional snapshot pin can vary. [Create a policy](contrast.md) with plan pins, case and median gain thresholds, a final endpoint and an optional proxy before seeing outcomes. The report distinguishes gains on a proxy from changes in the endpoint. Check the intersection of winning cases across all periods and comparators. A favorable decision calls for a new evaluation. Range and ID checks alone cannot establish independent units or rule out data leaks in the upstream trainer.

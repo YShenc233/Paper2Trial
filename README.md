@@ -96,6 +96,15 @@ paper2trial check reports/checked-02
 
 先把上一轮完成的审阅与本轮新生成的空白审阅包对齐。任务、原文证据、仓库版本或许可变化会使相应条目退回待审。默认连检索近邻的变化也要复查。只在确认变化限于检索列表时加 `--allow-rank-changes`。过期的代码适配仍需复审。输出的 `changes.json` 逐篇解释处理原因，`review.html` 可离线搜索反例和消融，两个输入目录保持原样。实验前单独绑定新版本的代码。
 
+## 检查真实训练样本
+
+```bash
+paper2trial --lang zh sampling draw.csv --out reports/draw-audit
+paper2trial --lang zh plateaus bins.csv --step 8 --duration 3600 --floor 50 --out reports/input-audit
+```
+
+相同的随机种子可能选中不同的样本。对比实际 ID 和权重，把按规则排除的行与仍合格却被替换的行分开计算。对于传感器时间序列，还可以定位时间在走、读数却没有变化的片段。[输入示例和检查方法](docs/quality.md)包含两个最小 CSV。命令仅做诊断，不会删改训练数据。
+
 ## 从审阅到实验
 
 ```bash
