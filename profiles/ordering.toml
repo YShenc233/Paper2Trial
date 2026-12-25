@@ -1,0 +1,13 @@
+title = "Sensitivity of neural training to batch order"
+input = "A fixed set of supervised examples and a minibatch learner"
+target = "A predictor of the original target at unchanged inference cost"
+outcomes = ["validation error", "rare group error", "update budget", "sensitivity to order"]
+context = "Keep training examples, initialization and batch sizes fixed. Compare how examples are assigned to updates. No validation labels enter batch construction."
+unavailable = ["validation outcomes during ordering", "test data", "new annotations"]
+anchors = ["random reshuffling", "data permutations", "example orders", "data ordering", "gradient herding", "gradient balancing", "minibatch selection", "batch construction", "data orderings"]
+signals = ["gradient descent", "stochastic optimization", "time series", "minibatch", "stochastic gradient", "mini batch", "optimization", "data selection", "neural networks", "reshuffling"]
+penalties = ["reinforcement learning", "policy optimization", "image restoration", "large language model", "optimal transport for graph"]
+block = ["non intrusive language modeling"]
+[methods]
+optimizer = ["reshuffling", "stochastic gradient", "variance reduction"]
+diagnosis = ["last layer", "optimizer", "batch size", "training dynamics"]

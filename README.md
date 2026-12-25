@@ -17,6 +17,7 @@ Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工�
 | 哪些证据还缺原文或代码核验？ | `review/evidence.json` 与 `review/decisions.json` |
 | 有哪些可迁移的主题？ | `topics.html` 可检索年度占比、分母和论文样例 |
 | 快速子集是否漏掉设备更换或其他时期？ | [按时期核查抽样和建议名单](docs/eras.md)，离线 HTML 和 JSON |
+| 数据相同，每批看到的样本也一样吗？ | [比较分批、末批和分组比例](docs/exposure.md)，可核对每一轮是否漏样或重复 |
 | 标注多少整块才有机会学到开机？ | [给定抽样设计，计算两种状态的样本不足概率](docs/support.md) |
 | 按短训保留两个候选会错过谁？ | [锁定早筛清单并复核单模型代价](docs/shortlist.md)，离线表格和 JSON |
 | 短训练的排名可信吗？ | `stability.md` 与 `stability.json`，含并列处理和选错代价 |

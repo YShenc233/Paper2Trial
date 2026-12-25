@@ -214,6 +214,14 @@ def parser():
     c.add_argument("--duration", type=int, required=True)
     c.add_argument("--floor", type=float, required=True)
     output(c)
+    c = cmd("exposure", "Audit permutations and minibatch exposure on TRAIN")
+    c.add_argument("pool", type=Path)
+    c.add_argument("trace", type=Path)
+    c.add_argument("--batch-size", type=int, required=True)
+    c.add_argument("--epochs", type=int, required=True)
+    c.add_argument("--tail-steps", type=int, default=1)
+    c.add_argument("--arm", action="append")
+    output(c)
     c = cmd("support", "Compute TRAIN label-support risk under stratified sampling")
     c.add_argument("design", type=Path)
     output(c)
@@ -273,6 +281,19 @@ def run(a):
             refresh=a.refresh,
         )
         return {"states": dict(Counter(x["state"] for x in r["results"])), "errors": r["errors"]}
+    if mode == "exposure":
+        from .exposure import audit_files, export
+
+        report = audit_files(
+            a.pool, a.trace, batch_size=a.batch_size, epochs=a.epochs, tail_steps=a.tail_steps, arms=a.arm
+        )
+        export(report, a.out, a.lang)
+        return {
+            "pin": report["pin"],
+            "samples": report["samples"],
+            "arms": len(report["arms"]),
+            "final_size": report["final_size"],
+        }
     if mode == "support":
         from .support import audit, export
 
