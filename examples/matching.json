@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "split": "train",
+  "population": "six examples, two flagged",
+  "rounds": 4,
+  "designs": [
+    {
+      "name": "one flag isolated",
+      "types": [
+        [
+          1,
+          0,
+          4,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "name": "all allowed",
+      "types": [
+        [
+          1,
+          1,
+          4,
+          2
+        ],
+        [
+          0,
+          2,
+          3,
+          4
+        ]
+      ]
+    }
+  ]
+}

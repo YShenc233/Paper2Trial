@@ -346,6 +346,9 @@ def parser():
     c.add_argument("late", type=Path)
     c.add_argument("--pin", required=True)
     output(c)
+    c = cmd("matching", "Audit eligible opportunities in uniformly random TRAIN pairings")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("ordinal", "Allocate a label budget under an uncertain residual SD order")
     c.add_argument("spec", type=Path)
     output(c)
@@ -541,6 +544,13 @@ def run(a):
         result = shortlist.replay(data(a.lock), a.pin, *read_pair(a.early), *read_pair(a.late))
         shortlist.export(result, a.out, a.lang)
         return {k: result[k] for k in ("decision", "expected", "prefixes", "checks")}
+    if mode == "matching":
+        from .matching import analyze as matching, export as write_matching
+        from .populations import read
+
+        outcome = matching(read(a.spec))
+        write_matching(outcome, a.out, a.lang)
+        return {k: outcome[k] for k in ("plan", "n", "flagged", "rounds", "pin")}
     if mode == "ordinal":
         from .ordinal import design, verify, export as write_ordinal
         from .populations import read

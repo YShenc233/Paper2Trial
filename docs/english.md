@@ -156,6 +156,8 @@ Run [followup](followup.md#follow-up-from-a-completed-comparison) on a complete 
 
 ## Which cases paid for a validation win?
 
+Check [random pairing opportunities](matching.md) before attributing an augmentation result to the model. Separate low probability from structural exclusion under a fixed eligibility rule.
+
 Plan [integer label counts](ordinal.md) under a fixed budget, per-stratum bounds and uncertain residual standard deviation order. Verify the exact worst case before sampling.
 
 Audit [repeated validation coverage](reuse.md) across studies with different windows, budgets or methods. Distinguish new coordinates from new units and preserve the original verdicts.
