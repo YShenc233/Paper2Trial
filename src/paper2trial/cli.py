@@ -362,6 +362,16 @@ def parser():
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
     output(c)
+    c = cmd("quota-plan", "Freeze per-stratum priorities before seeing outcomes")
+    c.add_argument("spec", type=Path)
+    output(c)
+    c = cmd("quota-score", "Replay a frozen policy against same-budget random assignment")
+    c.add_argument("plan", type=Path)
+    c.add_argument("panel", type=Path)
+    c.add_argument(
+        "--count", action="store_true", help="Enumerate at most 500,000 allocations for up to 128 units"
+    )
+    output(c)
     c = cmd("allocation", "Bound paired gains at every group coverage level")
     c.add_argument("spec", type=Path)
     c.add_argument("--count", action="store_true", help="Count exact wins and ties for up to 30 groups")
@@ -621,6 +631,20 @@ def run(a):
         result = compare_inventories(read(a.previous), read(a.current))
         write_changes(result, a.out, a.lang)
         return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
+    if mode == "quota-plan":
+        from .populations import read
+        from .quota_replay import freeze, save_plan
+
+        plan = freeze(read(a.spec))
+        save_plan(plan, a.out)
+        return {"pin": plan["pin"], "units": len(plan["rates"])}
+    if mode == "quota-score":
+        from .populations import read
+        from .quota_replay import evaluate, export
+
+        result = evaluate(read(a.plan), read(a.panel), count=a.count)
+        export(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
     if mode == "allocation":
         from .allocation import analyze as analyze_allocation, export as write_allocation
         from .populations import read

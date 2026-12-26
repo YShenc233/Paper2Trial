@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Who benefits from an extra calibration slot?** Run `paper2trial quota-plan examples/quota-design.json --out reports/early` before looking at later outcomes. Then run `paper2trial quota-score reports/early/plan.json examples/quota-outcomes.json --count --out reports/late`. In the [worked example](quota-replay.md), extra time goes to the highest priorities in each region. The expected validation error is 5.2083 versus 4.5417 under a uniform draw. Missing outcomes still consume slots. The report compares paired measurements on common support for this cohort. It assumes equal costs and no interference between units.
+
 [Ticket workflow](tickets.md) · [Example cards](../examples/tickets.json) · [Matched component checks](experiments.md#验证模块是否有效)
 
 Independent workers can claim implementation, testing and review tickets from one local SQLite file. The host supplies trusted worker identities, authorization and a measured balance above the reserve. A rejected version needs a fresh test and review. To require positive evidence for a component, set `component_checks` in the plan before running. Missing pairs prevent replication. A tie or loss on the prespecified mean holds the candidate. Inspect the reported worst change and loss count as well.

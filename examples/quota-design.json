@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "question": "Which machines should receive extra calibration time?",
+  "metric": "validation MAE",
+  "direction": "min",
+  "seed": 1,
+  "strata": [
+    {
+      "id": "East",
+      "slots": 1
+    },
+    {
+      "id": "West",
+      "slots": 1
+    }
+  ],
+  "units": [
+    {
+      "id": "unit-1",
+      "stratum": "East",
+      "priority": 9
+    },
+    {
+      "id": "unit-2",
+      "stratum": "East",
+      "priority": 3
+    },
+    {
+      "id": "unit-3",
+      "stratum": "East",
+      "priority": null
+    },
+    {
+      "id": "unit-4",
+      "stratum": "West",
+      "priority": 4
+    },
+    {
+      "id": "unit-5",
+      "stratum": "West",
+      "priority": 4
+    }
+  ]
+}
