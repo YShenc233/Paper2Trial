@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "question": "Do lower idle errors still matter when active errors cost more?",
+  "candidate": "adjusted",
+  "reference": "baseline",
+  "base": "idle",
+  "extra": "active",
+  "ratio": 1,
+  "seed": 1,
+  "budget": "synthetic equal budget",
+  "cases": [
+    {
+      "id": "case-A",
+      "group": "A",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "case-B",
+      "group": "B",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "id": "case-C",
+      "group": "C",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "id": "case-D",
+      "group": "D",
+      "support": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  ],
+  "observations": [
+    {
+      "case": "case-A",
+      "method": "adjusted",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "base": 2,
+      "extra": 3,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-A",
+      "method": "baseline",
+      "support": "1111111111111111111111111111111111111111111111111111111111111111",
+      "base": 4,
+      "extra": 2,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-B",
+      "method": "adjusted",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "base": 0,
+      "extra": 3,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-B",
+      "method": "baseline",
+      "support": "2222222222222222222222222222222222222222222222222222222222222222",
+      "base": 4,
+      "extra": 2,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-C",
+      "method": "adjusted",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "base": 7,
+      "extra": 0,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-C",
+      "method": "baseline",
+      "support": "3333333333333333333333333333333333333333333333333333333333333333",
+      "base": 4,
+      "extra": 2,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-D",
+      "method": "adjusted",
+      "support": "4444444444444444444444444444444444444444444444444444444444444444",
+      "base": 4,
+      "extra": 3,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    },
+    {
+      "case": "case-D",
+      "method": "baseline",
+      "support": "4444444444444444444444444444444444444444444444444444444444444444",
+      "base": 4,
+      "extra": 2,
+      "budget": "synthetic equal budget",
+      "seed": 1,
+      "split": "valid",
+      "test_read": false
+    }
+  ]
+}

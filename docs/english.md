@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Can one group decide which model wins?** Run `paper2trial cost-window examples/cost-window.json --out reports/first-comparison`. The [four-machine example](cost-window.md) favors the candidate for every relative cost from zero up to three, excluding three. Remove machine B and the mean gain becomes −1/3 at every weight. Check the original ratio, individual gains and omission ranges before drawing a conclusion. This diagnostic holds validation predictions fixed.
+
 **Who benefits from an extra calibration slot?** Run `paper2trial quota-plan examples/quota-design.json --out reports/early` before looking at later outcomes. Then run `paper2trial quota-score reports/early/plan.json examples/quota-outcomes.json --count --out reports/late`. In the [worked example](quota-replay.md), extra time goes to the highest priorities in each region. The expected validation error is 5.2083 versus 4.5417 under a uniform draw. Missing outcomes still consume slots. The report compares paired measurements on common support for this cohort. It assumes equal costs and no interference between units.
 
 [Ticket workflow](tickets.md) · [Example cards](../examples/tickets.json) · [Matched component checks](experiments.md#验证模块是否有效)

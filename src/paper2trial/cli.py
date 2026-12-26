@@ -362,6 +362,9 @@ def parser():
     c.add_argument("previous", type=Path)
     c.add_argument("current", type=Path)
     output(c)
+    c = cmd("cost-window", "Audit common cost ratios under every single group omission")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("quota-plan", "Freeze per-stratum priorities before seeing outcomes")
     c.add_argument("spec", type=Path)
     output(c)
@@ -631,6 +634,13 @@ def run(a):
         result = compare_inventories(read(a.previous), read(a.current))
         write_changes(result, a.out, a.lang)
         return {k: result[k] for k in ("changed", "unchanged", "comparable_completions", "concerns", "pin")}
+    if mode == "cost-window":
+        from .cost_window import analyze as cost_window, export
+        from .populations import read
+
+        result = cost_window(read(a.spec))
+        export(result, a.out, a.lang)
+        return {k: result[k] for k in ("summary", "full", "robust", "pin")}
     if mode == "quota-plan":
         from .populations import read
         from .quota_replay import freeze, save_plan
