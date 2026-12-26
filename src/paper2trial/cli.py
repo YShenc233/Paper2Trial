@@ -391,6 +391,8 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
     output(c)
+    c = cmd("chronology", "Check which label packages a shared model could see at prediction time")
+    c.add_argument("spec", type=Path)
     c = cmd("reserve", "Separate active fits from contingent stages and exclude broken dependencies")
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
@@ -683,6 +685,11 @@ def run(a):
                 "pin",
             )
         }
+    if mode == "chronology":
+        from .chronology import audit_chronology
+        from .populations import read
+
+        return audit_chronology(read(a.spec))
     if mode == "reserve":
         from .populations import read
         from .reserve_report import summarize, export as write_reserve

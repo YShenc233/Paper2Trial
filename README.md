@@ -67,6 +67,7 @@ paper2trial --lang zh rank --task profiles/nilm.toml --out reports/first
 | 要回答的问题 | 对应产物 |
 |---|---|
 | 哪些论文真正进入了实验？ | [论文与实验双向检索](docs/lineage.md)，核对审阅版本、候选和对照，按原分母重算验证记录 |
+| 别家交来的训练数据，在预测时已经到手了吗？ | [共享模型的时间检查](docs/chronology.md)按实际到账时间列出每个对象可用和应排除的数据。跨户训练前先核对这份清单。 |
 | 只知道服务覆盖多少组，结论能翻转吗？ | [按组分配的收益范围](docs/allocation.md)，给出最坏、最好、随机均值、去一组和精确胜出计数 |
 | 上次检查后有什么变化？ | [按稳定编号对比两份进度清单](docs/changes.md)，只复核变化及异常。正式评测不进入调研材料 |
 | 哪些年份、期刊或分轨没有数据？ | `coverage.html` 与 `coverage.json` |

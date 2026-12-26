@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "series": [
+    {
+      "id": "h1",
+      "group": "sensor",
+      "available_at": 12,
+      "predict_at": 19
+    },
+    {
+      "id": "h2",
+      "group": "sensor",
+      "available_at": 19,
+      "predict_at": 19
+    },
+    {
+      "id": "h3",
+      "group": "sensor",
+      "available_at": 24,
+      "predict_at": 30
+    },
+    {
+      "id": "x1",
+      "group": "other",
+      "available_at": 2,
+      "predict_at": 3
+    }
+  ]
+}
