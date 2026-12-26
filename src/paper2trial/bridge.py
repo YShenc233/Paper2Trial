@@ -159,6 +159,8 @@ def run_bound(folder: Path, project: Path, train: Callable, *, max_jobs: int, la
     if type(max_jobs) is not int or max_jobs < 1:
         raise ValueError("Set an explicit positive job budget")
     with _exclusive(folder):
+        if any(os.path.lexists(folder / f) for f in ("team-dispatch.json", "team-accepted.json")):
+            raise ValueError("Team dispatch recorded. Reconcile the queue and ingest external results")
         receipt = json.loads(read(folder / "binding.json"))
         plan = verify(receipt, project)
         if Plan.read(folder / "plan.json") != plan:

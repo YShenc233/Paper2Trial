@@ -381,6 +381,12 @@ def parser():
     c = cmd("ceiling", "Check if fixed error bounds rule out a planned improvement")
     c.add_argument("spec", type=Path)
     output(c)
+    c = cmd("team", "Prepare independent questions or review three evidence cards without dispatch")
+    c.add_argument("brief", type=Path)
+    c.add_argument("--cards", type=Path, help="List of observed replies, including disagreement")
+    c.add_argument("--binding", type=Path, help="Registered comparison folder")
+    c.add_argument("--project", type=Path, help="Source root to verify against the binding")
+    output(c)
     c = cmd("queue", "Estimate independent training time and plan research under a usage reserve")
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
@@ -646,6 +652,15 @@ def run(a):
         result = check_ceiling(read(a.spec))
         write_ceiling(result, a.out, a.lang)
         return {**result["summary"], "pin": result["pin"]}
+    if mode == "team":
+        from .populations import read
+        from .team import export as write_team, review as review_team
+
+        report = review_team(
+            read(a.brief), read(a.cards) if a.cards else [], folder=a.binding, project=a.project
+        )
+        write_team(report, a.out, a.lang)
+        return {k: report[k] for k in ("cycle", "decision", "objections", "missing", "authorized", "pin")}
     if mode == "queue":
         from .populations import read
         from .queue import assess, export as write_queue

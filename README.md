@@ -1,16 +1,66 @@
-# Paper2Trial
+<div align="center">
 
-**把论文线索变成能被推翻、复现和接手的实验。**
+<img src="docs/assets/overview.svg" alt="Paper2Trial · 合成功率示例。实测峰值为 70 瓦，原模型报 60 瓦，候选只报 20 瓦" width="100%">
 
-[English](docs/english.md) · [来源与覆盖](docs/sources.md) · [实验协议](docs/experiments.md) · [AI 协作](docs/agent.md)
+**从论文到可检验的实验**
 
-Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工作，从多个来源核对代码，再把候选交给研究者和 AI 审阅。实验结果必须与预先登记的对照、样本和预算配对。分数用于安排阅读次序，无法预测投稿命中率。
+[English](docs/english.md)　·　[数据来源](docs/sources.md)　·　[实验协议](docs/experiments.md)　·　[多 Agent 协作](docs/team.md)　·　[致谢与选型](docs/credits.md)
 
-### 调研先行，训练独立运行
+<sub>Python 3.11+　 /　 SQLite FTS5　 /　 MIT　 /　 中文与英文报告</sub>
 
-先把下一批值得验证的问题、简单对照和停止条件准备好。已提交的训练独立运行，AI 在这段时间调研下一批。按间隔复查结果，到达额度保留线时结束 AI 工作，保留训练队列。[交接与队列估时](docs/queue.md)说明怎样用本地记录生成双语报告。
+</div>
 
-### 你能拿到什么
+## Paper2Trial
+
+Paper2Trial 帮你从论文中找到可用代码，设计公平对照，把结论追溯到原始证据。它适合已有训练项目、想让 AI 分担调研、又希望随时能接手的研究者。论文索引、实验记录和离线报告都保存在本地。
+
+| 01　找论文和代码 | 02　找能推翻想法的证据 | 03　接入自己的实验 |
+|:---|:---|:---|
+| 按问题做关键词与语义检索，查看主题变化，追踪作者实现、版本和许可。 | 并行调查多个方向。每条路线先说清测什么、能用哪些信息、什么结果会让你改变判断。 | 保留训练入口，配对样本和预算，分开探索与确认，记录失败和未完成的比较。 |
+| [文献库](docs/sources.md) · [源码核查](docs/trace.md) | [三方评议](docs/team.md) · [证据交接](docs/handoff.md) | [训练接口](docs/bridge.md) · [查回原文](docs/lineage.md) |
+
+### 两分钟看懂一个反例
+
+只看家庭总表，估计冰箱用了多少电。图中八个时间段长度相同。候选模型的平均误差最低，但它找回的冰箱用电量连原来的一半都不到。
+
+| 合成示例 | 平均错多少瓦 ↓ | 同一时刻找回了多少真实用电 ↑ |
+|---|---:|---:|
+| 原模型 | 14.375 W | **85%** |
+| 总是报零 | 12.500 W | 0% |
+| 候选 | **8.750 W** | 30% |
+
+如果目标是还原设备工作时段，先检查漏报。如果目标是降低功率误差，就保留这项改善并注明代价。[八个读数](examples/team.json) · [三份评议](examples/team-replies.json) · [分别看不同目标](docs/tradeoffs.md)
+
+### 本地运行
+
+需要 Python 3.11 以上和支持 FTS5 的 SQLite。在仓库根目录执行。两个示例都用合成数据，安装后可离线运行，无需模型账户。每次使用新的输出目录。
+
+```bash
+python -m pip install -e .
+python -m paper2trial --lang zh demo --out reports/demo
+python -m paper2trial --lang zh team examples/team.json --cards examples/team-replies.json --out reports/team
+```
+
+打开 `reports/demo/review.html` 和 `reports/team/team.html`。前者展示成对比较，后者解释图中的反例。程序可以读取同目录中的 JSON。第二个示例会重放已提供的答复，实际分发需接入[经过授权的宿主](docs/team.md)。
+
+### 从自己的任务开始
+
+如果新家庭第一周能提供冰箱的读数，之后只用家庭总表，要把它与从未见过这户分表的任务分开比较。仓库内有[负荷分解](profiles/nilm.toml)和[少标注迁移](profiles/adaptation-followup.toml)的任务示例。
+
+```bash
+paper2trial sync --years 2025 --paperlists --venue ICLR
+paper2trial index --years 2025
+paper2trial --lang zh rank --task profiles/nilm.toml --out reports/first
+```
+
+首次同步会联网读取公开目录。更新索引时写全要保留的年份与额外来源。排名用于安排阅读次序。覆盖面、正式录用状态、源码归属和许可还需分别核对。
+
+> **让调研走在训练前面。** GPU 运行已接收的任务时，独立准备下一批论文、对照和停止条件。只有训练系统确认接收才计入可独立运行的队列。额度触及保留线时停下 AI，保留已接收的任务。[研究者接手](docs/agent.md) · [交接与排期](docs/queue.md) · [独占效率复核](docs/efficiency.md)
+
+## 按问题查文档
+
+<details>
+<summary><strong>查一项结果、一个风险或一份报告</strong></summary>
 
 | 要回答的问题 | 对应产物 |
 |---|---|
@@ -48,16 +98,10 @@ Paper2Trial 是一个本地优先的科研工具。它从论文目录里找工�
 | 短训练的排名可信吗？ | `stability.md` 与 `stability.json`，含并列处理和选错代价 |
 | 方法真的更好吗？ | `review.html`、逐对结果和下一步核验建议 |
 
-## 两分钟跑通
+</details>
 
-需要 Python 3.11 以上和启用 FTS5 的 SQLite。克隆后在仓库根目录运行。基础路径不需要账号或模型服务。
-
-```bash
-python -m pip install -e .
-python -m paper2trial --lang zh demo --out reports/demo
-```
-
-打开 `reports/demo/review.html`。示例数据完全合成，包含一个减少预测活动却丢失召回率的反例。所有表格可搜索、排序、离线打开。每次演示请使用新目录。
+<details>
+<summary><strong>建立多年度文献库，核对会议分轨和出版状态</strong></summary>
 
 ## 建立自己的论文库
 
@@ -111,6 +155,11 @@ paper2trial --lang zh rank --task profiles/nilm.toml --program reports/kdd/progr
 paper2trial --lang zh notices --watch retraction_watch.csv --papers shortlist/papers.json --out results/check-01
 ```
 
+</details>
+
+<details>
+<summary><strong>按任务检索，补查代码与原文，保留已有审阅</strong></summary>
+
 ## 从任务到 AI 审阅
 
 复制 [任务配置](profiles/nilm.toml)，写明推理输入、目标、不可见信息、近义词、风险词和允许迁移的机制。在 [检索配置](profiles/nilm-scout.toml) 中按独立科学问题列出查询。提供了另一个[传感器任务示例](profiles/sequence.toml)。
@@ -138,6 +187,11 @@ paper2trial check reports/checked-02
 ```
 
 先把上一轮完成的审阅与本轮新生成的空白审阅包对齐。任务、原文证据、仓库版本或许可变化会使相应条目退回待审。默认连检索近邻的变化也要复查。只在确认变化限于检索列表时加 `--allow-rank-changes`。过期的代码适配仍需复审。输出的 `changes.json` 逐篇解释处理原因，`review.html` 可离线搜索反例和消融，两个输入目录保持原样。实验前单独绑定新版本的代码。
+
+</details>
+
+<details>
+<summary><strong>核对样本、接入训练、追踪反例与跨时段结果</strong></summary>
 
 ## 核对验证对象
 
@@ -182,6 +236,12 @@ paper2trial --lang zh contrast policy.json early late --out reports/repeat
 ```
 
 用[跨段对照](docs/contrast.md)固定终点、辅助指标和额外对照。分别看每个时期，最后取持续胜出的任务交集。它会识别只提高展示样本分数、全量预测没有改善的情况。针对时间边界模糊的任务，可复用[跨领域检索配置](profiles/boundary-scout.toml)寻找活动定位、信号分离和事件分割方面的对照。
+
+</details>
+
+## 上游与设计参考
+
+文献侧接入 [Paper Copilot](https://github.com/papercopilot/paperlists)、[OpenReview](https://docs.openreview.net/)、[DBLP](https://dblp.org/) 等来源。可选用 [BERTopic](https://github.com/MaartenGr/BERTopic) 分析主题。本库提供 Codex 项目角色和宿主接口，工作流参考 The AI Scientist、AI-Researcher、autoresearch，也比较了 OpenAI Agents SDK、LangGraph 与 CrewAI。[完整来源、版本和借鉴范围](docs/credits.md)。
 
 ## 边界
 

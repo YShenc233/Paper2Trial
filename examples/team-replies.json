@@ -1,0 +1,56 @@
+[
+  {
+    "task": "981f314fa7425a3a96db2a7addbaf771584549507ba3396386c36724eb8bc677",
+    "role": "professor",
+    "actor": "example-1",
+    "started": "2025-08-12T09:00:00Z",
+    "finished": "2025-08-12T09:00:18Z",
+    "verdict": "advance",
+    "observation": "The absolute errors sum to 115 and 70 watt-intervals.",
+    "hypothesis": "Suppressing false positives can reduce error without recovering more power.",
+    "risk": "The claim could be explained by a change in amplitude.",
+    "control": "Evaluate a fixed amplitude multiplier on the original trace.",
+    "falsifier": "Reject the mechanism if a scaled reference matches both metrics.",
+    "next": "Keep event recovery as a separate outcome.",
+    "sources": [
+      "Synthetic trace, meter-01"
+    ],
+    "test_read": false
+  },
+  {
+    "task": "784d1c6f5fa163cafdfed0f6e4ece6e5793759bcb2e513dd1a5e1ae6afa680e2",
+    "role": "mentor",
+    "actor": "example-2",
+    "started": "2025-08-12T09:00:02Z",
+    "finished": "2025-08-12T09:00:29Z",
+    "verdict": "revise",
+    "observation": "A zero predictor scores 12.5 W on these eight intervals.",
+    "hypothesis": "The reference may be unusually weak on off intervals.",
+    "risk": "A single trace cannot establish a cross-home effect.",
+    "control": "Replay zero and the reference on matched intervals before training.",
+    "falsifier": "Do not spend GPU time if the control is competitive on both outcomes.",
+    "next": "Add independently sampled homes and record missed events.",
+    "sources": [
+      "Synthetic trace, meter-01"
+    ],
+    "test_read": false
+  },
+  {
+    "task": "74196cc0e0c61687ed05080b582d5e408168b934d0f0a0cfb3c54125aa19cfb4",
+    "role": "reviewer",
+    "actor": "example-3",
+    "started": "2025-08-12T09:00:04Z",
+    "finished": "2025-08-12T09:00:25Z",
+    "verdict": "veto",
+    "observation": "Aligned energy recall drops from 85% to 30%.",
+    "hypothesis": "A smaller predicted amplitude can hide under-reporting.",
+    "risk": "Mean error alone rewards omissions in sparse traces.",
+    "control": "Calculate overlap divided by true energy on the identical time grid.",
+    "falsifier": "Reject a recovery claim when aligned recall decreases.",
+    "next": "Retain the lower error observation and withdraw the recovery claim.",
+    "sources": [
+      "Synthetic trace, meter-01"
+    ],
+    "test_read": false
+  }
+]

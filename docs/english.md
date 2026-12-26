@@ -1,5 +1,11 @@
 # Paper2Trial
 
+![Paper2Trial. The measured peak of 70 watts is predicted as 20 watts by a lower-error candidate.](assets/overview.svg)
+
+Paper2Trial connects a local literature index, code provenance and paired experiments. Run `paper2trial team examples/team.json --cards examples/team-replies.json --out reports/team` after installation. Open `reports/team/team.html`. In this synthetic example, mean error drops from 14.375 W to 8.75 W while the share of energy recovered at the right time falls from 85% to 30%.
+
+The CLI replays evidence. A trusted host can use [LiveRound](../src/paper2trial/team_live.py) after explicit permission, with separate checks for training. Read the [team protocol](team.md), [credits and integrations](credits.md) and [Chinese walkthrough](../README.md).
+
 **Check a partially available service.** Run `paper2trial allocation examples/allocation.json --count --out reports/service` with a [complete paired design](../examples/allocation.json). Each evaluation case has a candidate and reference score with the service both off and on. Keep the support digest, budget and seed fixed. Cases switch together within a group. Groups receive equal weight. For every number of enabled groups, the [report](allocation.md) shows attainable extremes, the uniform-subset mean and bounds after dropping any one group at fixed coverage count. Optional exact win and tie counts support up to 30 groups. A favorable mean can conceal a reversal at intermediate coverage. This finite comparison assumes no interference between groups. It gives no guarantee on new groups.
 
 **Trace a paper to a trial.** Run `paper2trial lineage inventory.json --out reports/lookup` on a [local inventory](lineage.md). The two searchable pages separate candidate experiments from uses as controls or ablations. The JSON maps paper IDs to exact review cards and registered methods. Multiple reviews of one packet are allowed, but one review must cover all cited cards of a run. Validation decisions are recomputed from the recorded matrix. Missing jobs and interruptions stay visible. Check additional scientific criteria separately. The index checks archived receipts only and never executes or verifies the current trainer.

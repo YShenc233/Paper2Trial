@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">Paper2Trial · From a paper to a fair experiment</title>
+  <desc id="desc">Eight synthetic power readings in watts. Measured power peaks at 70. At that interval a reference estimates 60 and a candidate estimates only 20, even though the candidate has lower mean error.</desc>
+  <rect width="1200" height="320" rx="22" fill="#092732"/>
+  <path d="M552 10h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615m-615 16h615" stroke="#74b6ad" opacity=".25" stroke-linecap="round" stroke-width="1.7" stroke-dasharray="0.1 16" fill="none"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g transform="translate(62 52)" fill="none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M2 11 17 2l15 9-15 9z" stroke="#e1faab"/>
+      <path d="M2 19l15 9 15-9M2 27l15 9 15-9" stroke="#58dfca"/>
+    </g>
+    <text x="114" y="78" letter-spacing="3" fill="#95d6ce" font-weight="bold" font-size="16">RESEARCH TOOLKIT</text>
+    <text x="56" y="178" letter-spacing="-3" font-weight="bold" font-size="87" fill="#f3fbfb">Paper<tspan fill="#bde989">2</tspan>Trial</text>
+    <text x="62" y="226" fill="#d0e8e8" font-size="25">From a paper to a fair experiment.</text>
+    <g transform="translate(63 267)" font-size="15" font-weight="bold" letter-spacing="1.3" fill="#83cfc2">
+      <text>DISCOVER</text><path d="M105-5h34m-5-5 5 5-5 5" stroke="#589894" stroke-width="1.6" fill="none"/>
+      <text x="161">REVIEW</text><path d="M250-5h34m-5-5 5 5-5 5" stroke="#589894" stroke-width="1.6" fill="none"/>
+      <text x="308">TEST</text>
+    </g>
+    <rect x="587" y="27" width="567" height="266" rx="16" stroke="#356569" fill="#0b2933"/>
+    <text x="625" y="63" fill="#e3f4ef" font-weight="bold" font-size="17" letter-spacing="1.2">POWER  /  W</text>
+    <text x="1104" y="63" text-anchor="end" fill="#86bcb8" font-size="15" letter-spacing="1.4">SYNTHETIC TRACE</text>
+    <g stroke="#37555c" fill="none" stroke-width="1">
+      <path d="M682 96h416M682 156h416M682 196h416M682 236h416"/>
+      <path d="M682 83v153m104-153v153m104-153v153m104-153v153m104-153v153" stroke-dasharray="3 5"/>
+    </g>
+    <g font-size="16" fill="#97c4c1" text-anchor="end">
+      <text x="663" y="102">70</text><text x="663" y="162">40</text>
+      <text x="663" y="202">20</text><text x="663" y="242">0</text>
+    </g>
+    <path d="M 682 236h52 V236h52 V236h52 V236h52 V96h52 V176h52 V236h52 V236h52V236H682Z" fill="#65e1d5" opacity=".12"/>
+    <g fill="none" stroke-linejoin="round">
+      <path d="M 682 236h52 V236h52 V236h52 V236h52 V96h52 V176h52 V236h52 V236h52" stroke="#5fe4d2" stroke-width="4"/>
+      <path d="M 682 236h52 V236h52 V186h52 V176h52 V116h52 V186h52 V186h52 V196h52" stroke="#f2c787" stroke-width="3" stroke-dasharray="8 5"/>
+      <path d="M 682 236h52 V236h52 V236h52 V236h52 V196h52 V216h52 V236h52 V236h52" stroke="#d9f6a9" stroke-width="3.5"/>
+    </g>
+    <g font-size="16" fill="#e3f4ef">
+      <circle cx="690" cy="265" r="5" fill="#5fe4d2"/><text x="705" y="271">Measured</text>
+      <path d="M821 265h21" stroke="#f2c787" stroke-width="3" stroke-dasharray="7 4"/><text x="851" y="271">Reference</text>
+      <path d="M976 265h19" stroke="#d9f6a9" stroke-width="3.5"/><text x="1004" y="271">Candidate</text>
+    </g>
+  </g>
+</svg>

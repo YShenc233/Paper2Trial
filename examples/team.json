@@ -1,0 +1,41 @@
+{
+  "round": "meter-01",
+  "objective": "Can a lower average error support a claim of better event recovery?",
+  "observables": "One aggregate power sequence at inference. Eight synthetic validation intervals of equal length.",
+  "forbidden": [
+    "No evaluation split or private household data",
+    "No model fitting or dispatch from these examples"
+  ],
+  "principles": {
+    "quantity": "Active power of one appliance in watts at each interval.",
+    "measurement": "The aggregate combines the target appliance, other loads and meter noise.",
+    "loss": "Minimize mean absolute error while preserving aligned energy recovery.",
+    "unit": "Eight intervals in one synthetic trace. Generalization would require independent homes.",
+    "shortcut": "Report less power whenever the appliance is usually off.",
+    "distinguishing_test": "Compare zero, a fixed amplitude reduction and the original prediction on the same clock."
+  },
+  "tasks": {
+    "professor": {
+      "question": "Can the same loss improvement arise from shrinking predictions?",
+      "evidence": [
+        "Synthetic target (W) = [0,0,0,0,70,30,0,0]",
+        "Reference = [0,0,25,30,60,25,25,20]",
+        "Candidate = [0,0,0,0,20,10,0,0]"
+      ]
+    },
+    "mentor": {
+      "question": "What is the cheapest control that could reject a new model?",
+      "evidence": [
+        "All methods use the same eight synthetic intervals.",
+        "Reference MAE = 14.375 W. Candidate MAE = 8.75 W. Target total = 100 watt-intervals."
+      ]
+    },
+    "reviewer": {
+      "question": "Is the overlap guard satisfied? Keep its denominator fixed.",
+      "evidence": [
+        "Minimum of prediction and truth summed over time = 85 for reference and 30 for candidate.",
+        "Truth sums to 100 on the same eight intervals. Do not drop off periods."
+      ]
+    }
+  }
+}
