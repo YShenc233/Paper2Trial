@@ -22,6 +22,8 @@ Run `paper2trial changes examples/changes-earlier.json examples/changes-later.js
 
 Paper2Trial helps a researcher decide **what to read, what to implement and which result deserves replication**. It combines a searchable bibliography, versioned evidence for candidate repositories, an offline topic model and a validation-only experiment ledger.
 
+If a later training stage depends on an earlier one, [audit the remaining reserve](reserve.md#english). Separate confirmed work from later stages that still require successful handoff. A failed or unverified stage removes its entire suffix from the estimate.
+
 ## Quick start
 
 Use Python 3.11 or later with SQLite FTS5. Run these commands from the repository root.

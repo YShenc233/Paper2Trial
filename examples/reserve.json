@@ -1,0 +1,42 @@
+{
+  "observed": "2030-01-02T03:04:05Z",
+  "fresh_seconds": 3600,
+  "goal_seconds": 500000,
+  "workers": 4,
+  "anchor": null,
+  "stages": [
+    {
+      "id": "batch_done",
+      "protocol": "1111111111111111111111111111111111111111111111111111111111111111",
+      "previous": null,
+      "state": "complete",
+      "lease": false,
+      "workers_busy": 0,
+      "groups": 0,
+      "fits": 0,
+      "seconds": [0, 0, 0]
+    },
+    {
+      "id": "batch_active",
+      "protocol": "2222222222222222222222222222222222222222222222222222222222222222",
+      "previous": "1111111111111111111111111111111111111111111111111111111111111111",
+      "state": "running",
+      "lease": true,
+      "workers_busy": 2,
+      "groups": 3,
+      "fits": 6,
+      "seconds": [300000, 320000, 340000]
+    },
+    {
+      "id": "batch_waiting",
+      "protocol": "3333333333333333333333333333333333333333333333333333333333333333",
+      "previous": "2222222222222222222222222222222222222222222222222222222222222222",
+      "state": "waiting",
+      "lease": true,
+      "workers_busy": 0,
+      "groups": 2,
+      "fits": 4,
+      "seconds": [100000, 120000, 140000]
+    }
+  ]
+}

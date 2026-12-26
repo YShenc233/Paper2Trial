@@ -391,6 +391,10 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Audit an old snapshot with no live instructions")
     output(c)
+    c = cmd("reserve", "Separate active fits from contingent stages and exclude broken dependencies")
+    c.add_argument("spec", type=Path)
+    c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
+    output(c)
     c = cmd("matching", "Audit eligible opportunities in uniformly random TRAIN pairings")
     c.add_argument("spec", type=Path)
     output(c)
@@ -679,6 +683,13 @@ def run(a):
                 "pin",
             )
         }
+    if mode == "reserve":
+        from .populations import read
+        from .reserve_report import summarize, export as write_reserve
+
+        outcome = summarize(read(a.spec), replay=a.replay)
+        write_reserve(outcome, a.out, a.lang)
+        return {k: v for k, v in outcome.items() if k != "stages"}
     if mode == "matching":
         from .matching import analyze as matching, export as write_matching
         from .populations import read
