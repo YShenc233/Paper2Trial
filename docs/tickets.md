@@ -4,6 +4,22 @@
 
 这个队列只协调工作，不会启动 Agent、运行训练或访问网络。用户允许的 Agent 数是上限，实际并发还受宿主工作者、资源和调度限制。每次领票都要由宿主传入当次的明确授权标志和实测余量。余量必须严格大于 25%，无法核验时应停止新领票。
 
+## 先看能分出去多少工作
+
+授权总数和当前能同时工作的数量是两回事。假设用户允许一支最多 32 人的团队，宿主本次提供 4 个位置，协调者已占 1 个，当前最多还能同时安排 3 人。每人交卷后可以继续领下一张。如果 3 种角色都有活，先各安排 1 人。只有一个位置时优先结清审查，然后是测试、执行。这样可以让已经实现的方法尽快得到反馈。
+
+| 想知道的事 | 最少读取的字段 |
+|---|---|
+| 每种角色现在有多少活 | `brief()["claimable_by_role"]` |
+| 为什么某张票还拿不到 | `waiting_on` 列出直接未结项，`dependency_blocked_by` 给出上游被正式阻断的票 |
+| 谁需要接续 | `lease_expired` 表示下次真实领票时可重新分配。查看摘要不会回收租约 |
+| 当前还有几个并行位置 | `staffing(...)["free_slots"]` |
+| 这一轮适合唤起哪些角色 | `staffing(...)["suggested"]`，缺少授权、余额未知或不超过 25% 时全部为 0 |
+
+四项人数都包含协调者。`host_slots` 传实际宿主总位置，`occupied` 传这个宿主上已占用的位置，含其他正在进行的工作。`agent_limit` 传用户允许的团队总人数，`team_size` 传团队当前总人数，包括尚未领取下一张票的人。若宿主只返回子任务容量，先加上协调者。分别计算宿主和团队的空位，取较小值。若团队人数低于协调者加上仍在持票的人数，以后者为准。GPU 卡数和训练条数不进入这项计算。
+
+`ready_execute` 是流程阶段，只有上游全部审完才能真正领取。摘要的可领数量按角色计算，不代表某个具体人一定符合资格。建议不会启动进程或锁住任务。每名工作者仍需在实际领票时重新核验授权、余量、本人是否跨角色和票是否仍空闲。
+
 ## 先看一次可复现演示
 
 `examples/tickets.json` 包含测量和稳健性两条独立研究线，还有一张依赖两者的汇总票。下面脚本仅使用 Python 标准库和项目源码。所有 worker 回报都是明确标记的合成演示，不代表真实 Agent 调用或科研结果。
@@ -135,6 +151,9 @@ with TemporaryDirectory(prefix="paper2trial-tickets-") as folder:
         print("expired", old["id"], "reclaimed-by", fresh["worker"])
 
     print(json.dumps(store.brief()["counts"], ensure_ascii=False, sort_keys=True))
+    # 模拟宿主有 4 个总位置。示例用量不能直接用作真实领票的依据。
+    print(store.staffing(host_slots=4, agent_limit=32, occupied=1, team_size=1,
+                         authorized=True, remaining_percent=60)["suggested"])
     metric = store.get("P2T-METRIC-01")
     print("bound", metric["revision"], metric["digest"])
     store.close()

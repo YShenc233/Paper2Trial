@@ -282,6 +282,93 @@ class TicketStoreTest(unittest.TestCase):
         self.assertIsNone(self.claim("execute", "another-worker"))
 
 
+    def test_dependencies_are_pending_until_review_signs_off(self):
+        self.store.register([card("A"), card("B", depends_on=["A"])])
+        executed = self.execute()
+        self.assertIsNone(self.claim("execute", "second"))
+        brief = self.store.brief()
+        self.assertFalse(brief["tickets"]["B"]["claimable"])
+        self.assertEqual(brief["tickets"]["B"]["waiting_on"], ["A"])
+        self.assertEqual(brief["claimable_by_role"], {"execute": 0, "test": 1, "review": 0})
+        for role in ("test", "review"):
+            work = self.claim(role, role + "er")
+            self.assertFalse(self.store.brief()["tickets"]["B"]["claimable"])
+            self.store.complete(
+                "A", role, role + "er", work["lease_token"],
+                evidence="ok", revision=role, digest=evidence_digest(role, "ok"),
+                target_revision=executed["revision"], target_digest=executed["digest"],
+            )
+        brief = self.store.brief()
+        self.assertEqual(brief["claimable_by_role"], {"execute": 1, "test": 0, "review": 0})
+        self.assertTrue(brief["tickets"]["B"]["claimable"])
+        self.assertEqual(brief["tickets"]["B"]["waiting_on"], [])
+        self.assertEqual(self.claim("execute", "second")["id"], "B")
+
+    def test_brief_distinguishes_expiry_from_new_claims_without_writing(self):
+        self.store.register([card("A")])
+        self.claim("execute", "first")
+        history = self.store.history("A")
+        self.now[0] += 10
+        brief = self.store.brief()
+        self.assertEqual(brief["counts"]["executing"], 1)
+        self.assertEqual(brief["claimable_by_role"]["execute"], 1)
+        self.assertTrue(brief["tickets"]["A"]["lease_expired"])
+        self.assertTrue(brief["tickets"]["A"]["claimable"])
+        self.assertNotIn("lease_token", json.dumps(brief))
+        self.assertEqual(history, self.store.history("A"))
+        self.assertEqual(self.claim("execute", "second")["id"], "A")
+
+    def test_capacity_plan_respects_host_and_reserve_and_never_holds_a_ticket(self):
+        self.store.register([card(str(i)) for i in range(1, 7)])
+        executed = self.execute("1")
+        test = self.claim("test", "tester")
+        self.store.complete(
+            "1", "test", "tester", test["lease_token"],
+            evidence="test", revision="test", digest=evidence_digest("test", "test"),
+            target_revision=executed["revision"], target_digest=executed["digest"],
+        )
+        self.execute("2")
+        before = self.store.brief()
+
+        def plan(remaining, authorized=True, slots=4, limit=32, occupied=1, team_size=1):
+            return self.store.staffing(
+                host_slots=slots, agent_limit=limit, occupied=occupied, team_size=team_size,
+                authorized=authorized, remaining_percent=remaining,
+            )
+
+        result = plan(60)
+        self.assertEqual(result["suggested"], {"execute": 1, "test": 1, "review": 1})
+        self.assertEqual(result["free_slots"], 3)
+        self.assertEqual(result["claimable_by_role"], {"execute": 4, "test": 1, "review": 1})
+        self.assertEqual(plan(60, limit=2)["suggested"]["review"], 1)
+        self.assertEqual(sum(plan(60, occupied=3)["suggested"].values()), 1)
+        self.assertEqual(sum(plan(60, slots=32)["suggested"].values()), 6)
+        for result in (plan(None), plan(25), plan(60, False), plan(float("nan")), plan(101)):
+            self.assertEqual(sum(result["suggested"].values()), 0)
+        self.assertEqual(self.store.brief(), before)
+        with self.assertRaises(ValueError):
+            plan(60, occupied=0)
+        with self.assertRaises(ValueError):
+            plan(60, slots=True)
+        self.claim("review", "reviewer")
+        self.assertEqual(plan(60, occupied=2)["free_slots"], 2)
+        self.assertEqual(plan(60, limit=2)["free_slots"], 0)
+
+    def test_unrelated_host_occupancy_and_team_size_are_independent_limits(self):
+        self.store.register([card(str(i)) for i in range(12)])
+        args = dict(authorized=True, remaining_percent=60)
+        busy = self.store.staffing(host_slots=32, agent_limit=4, occupied=10, team_size=1, **args)
+        self.assertEqual((busy["host_free"], busy["team_free"], busy["free_slots"]), (22, 3, 3))
+        for i in range(9):
+            self.claim("execute", f"worker-{i}")
+        many = self.store.staffing(host_slots=4, agent_limit=32, occupied=1, team_size=10, **args)
+        self.assertEqual((many["host_free"], many["team_free"], many["free_slots"]), (3, 22, 3))
+        self.assertEqual(many["suggested"]["execute"], 3)
+        at_limit = self.store.staffing(host_slots=4, agent_limit=32, occupied=1, team_size=32, **args)
+        self.assertEqual(at_limit["free_slots"], 0)
+        self.assertEqual(sum(at_limit["suggested"].values()), 0)
+
+
 class TicketCliTest(unittest.TestCase):
     def test_cli_register_claim_and_brief(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -304,6 +391,12 @@ class TicketCliTest(unittest.TestCase):
                 return json.loads(completed.stdout)
 
             self.assertEqual(run("register", str(cards))["registered"], ["A"])
+            capacity = run(
+                "staffing", "--host-slots", "4", "--agent-limit", "32", "--occupied", "1", "--team-size", "1",
+                "--authorized", "--remaining-percent", "26",
+            )
+            self.assertEqual(capacity["free_slots"], 3)
+            self.assertEqual(capacity["suggested"], {"execute": 1, "review": 0, "test": 0})
             claimed = run(
                 "claim",
                 "execute",

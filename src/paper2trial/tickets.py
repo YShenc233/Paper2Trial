@@ -539,13 +539,75 @@ class TicketStore:
             return found
 
         tickets = {}
+        now = self._clock()
+        available = dict.fromkeys(ROLES, 0)
+        live = 0
         for row in rows:
             item = self._public(row)
-            blockers = sorted(blocked_by(row["id"]))
-            item["dependency_blocked_by"] = blockers
-            item["claimable"] = not blockers and item["state"] in READY.values()
+            item["dependency_blocked_by"] = sorted(blocked_by(row["id"]))
+            pending = [key for key in item["depends_on"] if by_id[key]["state"] != "done"]
+            item["waiting_on"] = sorted(pending)
+            # The next claim reclaims expired leases in its own transaction.
+            # Computing a report never mutates leases, evidence or the audit log.
+            expired = row["lease_until"] is not None and row["lease_until"] <= now
+            item["lease_expired"] = expired
+            state = READY[row["lease_role"]] if expired else item["state"]
+            item["claimable"] = not pending and state in READY.values()
+            if item["claimable"]:
+                role = next(key for key in ROLES if READY[key] == state)
+                available[role] += 1
+            if row["lease_worker"] is not None and not expired:
+                live += 1
             tickets[row["id"]] = item
-        return {"counts": counts, "tickets": tickets}
+        return {
+            "counts": counts, "tickets": tickets, "active_leases": live,
+            "claimable_by_role": available,
+        }
+
+    def staffing(
+        self,
+        *,
+        host_slots: int,
+        agent_limit: int,
+        occupied: int,
+        team_size: int,
+        authorized: bool = False,
+        remaining_percent: float | None = None,
+    ) -> dict:
+        """Suggest roles for free slots without starting workers or reserving tickets.
+
+        Host occupancy includes unrelated work on this host. Team size counts
+        the coordinator and every team member, even when between tickets.
+        Live leases give a lower bound on team size, not on host occupancy.
+        The final claim still checks worker identity, authorization and budget.
+        """
+        for n in (host_slots, agent_limit, occupied, team_size):
+            if type(n) is not int or n < 1:
+                raise ValidationError("slot counts must be positive integers including the coordinator")
+        snapshot = self.brief()
+        team_used = max(team_size, 1 + snapshot["active_leases"])
+        host_free = max(0, host_slots - occupied)
+        team_free = max(0, agent_limit - team_used)
+        free = min(host_free, team_free)
+        allowed = (
+            authorized is True and type(remaining_percent) in (float, int)
+            and 25 < remaining_percent <= 100
+        )
+        available = snapshot["claimable_by_role"]
+        suggested = dict.fromkeys(ROLES, 0)
+        seats = min(free, sum(available.values())) if allowed else 0
+        # Finish open work first. Give each runnable role one seat per round.
+        while seats:
+            for role in ("review", "test", "execute"):
+                if seats and suggested[role] < available[role]:
+                    suggested[role] += 1
+                    seats -= 1
+        return {
+            "host_slots": host_slots, "agent_limit": agent_limit, "occupied": occupied,
+            "team_used": team_used, "host_free": host_free, "team_free": team_free,
+            "free_slots": free, "claimable_by_role": available, "suggested": suggested,
+            "authorized_with_budget": allowed,
+        }
 
     def history(self, ticket_id: str) -> list[dict]:
         ticket_id = _label(ticket_id, "ticket id")
@@ -595,6 +657,13 @@ def _parser() -> argparse.ArgumentParser:
     reject.add_argument("--target-revision", required=True)
     reject.add_argument("--target-digest", required=True)
     commands.add_parser("brief")
+    staffing = commands.add_parser("staffing")
+    staffing.add_argument("--host-slots", type=int, required=True)
+    staffing.add_argument("--agent-limit", type=int, required=True)
+    staffing.add_argument("--occupied", type=int, required=True)
+    staffing.add_argument("--team-size", type=int, required=True)
+    staffing.add_argument("--authorized", action="store_true")
+    staffing.add_argument("--remaining-percent", type=float)
     history = commands.add_parser("history")
     history.add_argument("ticket_id")
     return parser
@@ -624,6 +693,12 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif args.command == "brief":
         result = store.brief()
+    elif args.command == "staffing":
+        result = store.staffing(
+            host_slots=args.host_slots, agent_limit=args.agent_limit, occupied=args.occupied,
+            team_size=args.team_size,
+            authorized=args.authorized, remaining_percent=args.remaining_percent,
+        )
     else:
         result = store.history(args.ticket_id)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
