@@ -160,6 +160,8 @@ For simple random samples without replacement inside fixed strata, [pair_sample]
 
 [Paired interactions](interaction.md#paired-interactions) compare a change on four matched arms with seed, case and unit summaries.
 
+[Count intact windows before training](continuity.md#can-the-calendar-supply-intact-windows) and distinguish a fixed-grid shortfall from impossible disjoint quotas.
+
 [Compare short and long archive requests](spans.md#fixed-time-different-request-lengths) with common eligibility, split-safe plans and post-hoc support checks.
 
 [Quantify the risk of missing a rare label](support.md#label-support-at-a-fixed-budget) under equal annotation budgets with finite-population TRAIN counts.
