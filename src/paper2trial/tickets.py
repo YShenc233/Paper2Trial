@@ -308,7 +308,11 @@ class TicketStore:
         *,
         authorized: bool = False,
         remaining_percent: float | None = None,
+        ticket_id: str | None = None,
     ) -> dict | None:
+        """Claim a fair next item or exactly one requested ID, without fallback."""
+        if ticket_id is not None:
+            ticket_id = _label(ticket_id, "ticket id")
         if role not in ROLES:
             raise ValidationError("unknown role")
         worker = _label(worker, "worker")
@@ -328,7 +332,9 @@ class TicketStore:
             if worker.casefold() in {row[0].casefold() for row in active_workers}:
                 raise ConflictError("worker already holds an active ticket")
             candidates = con.execute(
-                "SELECT * FROM tickets WHERE state=? ORDER BY priority DESC,id", (READY[role],)
+                """SELECT * FROM tickets WHERE state=? AND (? IS NULL OR id=?)
+                   ORDER BY priority DESC,id""",
+                (READY[role], ticket_id, ticket_id),
             ).fetchall()
             eligible = []
             role_conflict = False
@@ -453,6 +459,32 @@ class TicketStore:
             )
             con.commit()
         return snapshot
+
+    def release(
+        self,
+        ticket_id: str,
+        role: str,
+        worker: str,
+        lease_token: str,
+        *,
+        reason: str,
+    ) -> dict:
+        """Return unfinished work to its existing stage without certifying or rejecting it."""
+        reason = _text(reason, "reason", 2000)
+        with self._connection() as con:
+            con.execute("BEGIN IMMEDIATE")
+            _, now = self._leased(con, ticket_id, role, worker, lease_token)
+            con.execute(
+                """UPDATE tickets SET state=?,lease_role=NULL,lease_worker=NULL,
+                   lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?""",
+                (READY[role], now, ticket_id),
+            )
+            self._event(con, ticket_id, "released", role, worker, {"reason": reason})
+            result = self._public(
+                con.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
+            )
+            con.commit()
+            return result
 
     def reject(
         self,
@@ -638,6 +670,13 @@ def _parser() -> argparse.ArgumentParser:
     claim.add_argument("worker")
     claim.add_argument("--authorized", action="store_true")
     claim.add_argument("--remaining-percent", type=float)
+    claim.add_argument("--ticket-id")
+    release = commands.add_parser("release")
+    release.add_argument("ticket_id")
+    release.add_argument("role", choices=ROLES)
+    release.add_argument("worker")
+    release.add_argument("lease_token")
+    release.add_argument("--reason", required=True)
     complete = commands.add_parser("complete")
     complete.add_argument("ticket_id")
     complete.add_argument("role", choices=ROLES)
@@ -678,7 +717,11 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "claim":
         result = store.claim(
             args.role, args.worker, authorized=args.authorized,
-            remaining_percent=args.remaining_percent,
+            remaining_percent=args.remaining_percent, ticket_id=args.ticket_id,
+        )
+    elif args.command == "release":
+        result = store.release(
+            args.ticket_id, args.role, args.worker, args.lease_token, reason=args.reason,
         )
     elif args.command == "complete":
         result = store.complete(

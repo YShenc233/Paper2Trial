@@ -58,6 +58,60 @@ class TicketStoreTest(unittest.TestCase):
             digest=evidence_digest(revision, evidence),
         )
 
+    def test_target_claim_never_substitutes_or_bypasses_dependencies(self):
+        self.store.register([card("A"), card("B"), card("C", depends_on=["A"])])
+        args = dict(authorized=True, remaining_percent=26)
+        for unavailable in ("unknown", "C"):
+            self.assertIsNone(self.store.claim("execute", "owner", ticket_id=unavailable, **args))
+        self.assertIsNone(self.store.claim("test", "owner", ticket_id="B", **args))
+        with self.assertRaises(BudgetError):
+            self.store.claim("execute", "owner", authorized=True, remaining_percent=25, ticket_id="B")
+        with self.assertRaises(AuthorizationError):
+            self.store.claim("execute", "owner", remaining_percent=100, ticket_id="B")
+        chosen = self.store.claim("execute", "owner", ticket_id="B", **args)
+        self.assertEqual(chosen["id"], "B")
+        self.assertIsNone(self.store.claim("execute", "other", ticket_id="B", **args))
+        self.assertEqual(self.claim("execute", "other")["id"], "A")
+
+    def test_release_never_spends_rework_or_erases_role_separation(self):
+        self.store.register([card("A")])
+        token = self.claim("execute", "first")["lease_token"]
+        with self.assertRaises(StaleLeaseError):
+            self.store.release("A", "execute", "other", token, reason="Wrong owner")
+        returned = self.store.release("A", "execute", "first", token, reason="Needs a different tool")
+        self.assertEqual((returned["state"], returned["reworks"]), ("ready_execute", 0))
+        self.assertNotIn(token, json.dumps(self.store.history("A")))
+        self.assertEqual(self.store.history("A")[-1]["kind"], "released")
+        self.execute()
+        with self.assertRaises(ConflictError):
+            self.claim("test", "FIRST")
+        with self.assertRaises(StaleLeaseError):
+            self.store.release("A", "execute", "first", token, reason="Cannot rewind")
+
+    def test_release_requires_current_lease_and_preserves_reviewed_payload(self):
+        self.store.register([card("A")])
+        execution = self.execute()
+        for role in ("test", "review"):
+            token = self.claim(role, "first-" + role)["lease_token"]
+            returned = self.store.release("A", role, "first-" + role, token, reason="Interrupted")
+            self.assertEqual(returned["state"], "ready_" + role)
+            self.assertEqual(returned["execution_digest"], execution["execution_digest"])
+            self.assertEqual(returned["execution_revision"], execution["execution_revision"])
+            second = self.claim(role, "second-" + role)
+            with self.assertRaises(StaleLeaseError):
+                self.store.release("A", role, "first-" + role, token, reason="Lease reused")
+            if role == "test":
+                self.store.complete(
+                    "A", role, "second-test", second["lease_token"], revision="rev-1",
+                    evidence="verified", digest=evidence_digest("rev-1", "verified"),
+                    target_revision=execution["execution_revision"],
+                    target_digest=execution["execution_digest"],
+                )
+            else:
+                self.now[0] += 10
+                with self.assertRaises(StaleLeaseError):
+                    self.store.release("A", role, "second-review", second["lease_token"], reason="Expired")
+
     def test_sqlite_claim_is_unique_under_concurrency(self):
         self.store.register([card("A")])
         barrier = threading.Barrier(3)
@@ -401,12 +455,18 @@ class TicketCliTest(unittest.TestCase):
                 "claim",
                 "execute",
                 "cli-worker",
+                "--ticket-id", "A",
                 "--authorized",
                 "--remaining-percent",
                 "26",
             )
             self.assertEqual(claimed["id"], "A")
             self.assertEqual(run("brief")["tickets"]["A"]["status"], "executing")
+            returned = run(
+                "release", "A", "execute", "cli-worker", claimed["lease_token"], "--reason", "Unavailable"
+            )
+            self.assertEqual(returned["state"], "ready_execute")
+            self.assertEqual(run("brief")["active_leases"], 0)
 
 
 if __name__ == "__main__":
