@@ -1,0 +1,41 @@
+[
+  {
+    "id": "P2T-METRIC-01",
+    "line": "measurement",
+    "question": "候选方法降低平均误差时，是否也保持活动事件召回率",
+    "priority": 100,
+    "deliverable": "从固定合成读数重算平均绝对误差、活动召回率和全零负对照",
+    "evidence_paths": [
+      "examples/team.json",
+      "docs/team.md"
+    ],
+    "depends_on": []
+  },
+  {
+    "id": "P2T-ROBUST-01",
+    "line": "robustness",
+    "question": "结论是否依赖单一汇总指标或未登记的选择规则",
+    "priority": 90,
+    "deliverable": "列出主指标、关键代价、停止条件和能否定主张的最小反例",
+    "evidence_paths": [
+      "examples/team.json",
+      "examples/team-replies.json"
+    ],
+    "depends_on": []
+  },
+  {
+    "id": "P2T-SYNTH-01",
+    "line": "synthesis",
+    "question": "两条独立研究线的证据是否足以支持进入下一轮验证",
+    "priority": 80,
+    "deliverable": "保留反证与适用边界，给出推进、返工或停止建议",
+    "evidence_paths": [
+      "docs/team.md",
+      "examples/tickets.json"
+    ],
+    "depends_on": [
+      "P2T-METRIC-01",
+      "P2T-ROBUST-01"
+    ]
+  }
+]

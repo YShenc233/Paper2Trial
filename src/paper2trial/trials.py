@@ -44,6 +44,7 @@ class Plan:
     note: str = ""
     safeguards: list[dict] = field(default_factory=list)
     diagnostic_only: list[str] = field(default_factory=list)
+    component_checks: dict[str, list[str]] = field(default_factory=dict)
 
     def __post_init__(self):
         for values in (self.methods, self.cases, self.seeds, self.pairing):
@@ -82,13 +83,32 @@ class Plan:
             for metric, bound in tolerances.items():
                 if metric not in self.directions or not math.isfinite(bound) or bound < 0:
                     raise ValueError(f"Invalid tolerance {metric}")
+        if not isinstance(self.component_checks, dict):
+            raise ValueError("Component checks must map candidates to ablations")
+        candidates, components = set(self.component_checks), set()
+        for candidate, checks in self.component_checks.items():
+            if (
+                candidate not in self.methods
+                or candidate == self.control
+                or not isinstance(checks, list)
+                or not checks
+                or not all(isinstance(component, str) for component in checks)
+                or len(checks) != len(set(checks))
+            ):
+                raise ValueError("Invalid component check candidate")
+            for component in checks:
+                if component not in self.methods or component in {self.control, candidate}:
+                    raise ValueError("Invalid component check ablation")
+                components.add(component)
+        if candidates & components:
+            raise ValueError("A component check cannot assign conflicting roles")
 
         safeguards.validate(self)
 
     def definition(self):
         """Preserve the canonical form of earlier plans without extra checks."""
         spec = asdict(self)
-        for key in ("safeguards", "diagnostic_only"):
+        for key in ("safeguards", "diagnostic_only", "component_checks"):
             if not spec[key]:
                 del spec[key]
         return spec
@@ -255,6 +275,55 @@ def review(plan: Plan, rows):
                     reasons.append(f"regressed {metric} ({stat})")
         issues, checks = safeguards.evaluate(plan, complete, method)
         reasons.extend(issues)
+        component_results = []
+        for component in plan.component_checks.get(method, []):
+            improvements = []
+            component_reason = None
+            for case in plan.cases:
+                for seed in plan.seeds:
+                    candidate = index.get((case, seed, method))
+                    ablation = index.get((case, seed, component))
+                    if not candidate or not ablation or any(
+                        row["status"] != "ok" for row in (candidate, ablation)
+                    ):
+                        component_reason = "missing or unsuccessful matched result"
+                        continue
+                    if any(candidate[k] != ablation[k] for k in plan.pairing):
+                        raise ValueError(f"Unpaired candidate and ablation in {case}/{method}/{component}")
+                    candidate_value = candidate["metrics"][plan.primary]
+                    ablation_value = ablation["metrics"][plan.primary]
+                    if not _number(candidate_value) or not _number(ablation_value):
+                        component_reason = "missing primary metric"
+                        continue
+                    delta, _ = _gain(ablation_value, candidate_value, plan.directions[plan.primary])
+                    improvements.append(delta)
+            expected_checks = len(plan.cases) * len(plan.seeds)
+            aggregate = mean(improvements) if len(improvements) == expected_checks else None
+            if aggregate is None:
+                status = "incomplete"
+                reason = component_reason or "incomplete matched component check"
+                reasons.append(f"incomplete component check: {component}")
+            elif aggregate <= 0:
+                status = "no_positive_contribution"
+                reason = "aggregate primary improvement must be strictly positive"
+                reasons.append(f"component has no positive contribution: {component}")
+            else:
+                status = "passed"
+                reason = None
+            component_results.append(
+                {
+                    "candidate": method,
+                    "component": component,
+                    "status": status,
+                    "completed": len(improvements),
+                    "expected": expected_checks,
+                    "aggregate_improvement": aggregate,
+                    "worst_improvement": min(improvements) if improvements else None,
+                    "strict_wins": sum(value > 0 for value in improvements),
+                    "losses": sum(value < 0 for value in improvements),
+                    "reason": reason,
+                }
+            )
         complete_matrix = full(primary) and not any(s.startswith("incomplete") for s in reasons)
         decision = "incomplete" if not complete_matrix else "hold" if reasons else "replicate"
         metric_summary = {}
@@ -278,6 +347,7 @@ def review(plan: Plan, rows):
                 decision=decision,
                 reasons=reasons,
                 safeguards=checks,
+                **({"component_checks": component_results} if component_results else {}),
             )
         )
     return {

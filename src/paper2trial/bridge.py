@@ -46,6 +46,20 @@ def _files(root: Path, paths):
     return pins
 
 
+def _check_component_roles(plan, entries):
+    if not isinstance(entries, dict):
+        raise ValueError("Missing implementation entries")
+    for candidate, components in plan.component_checks.items():
+        selected = entries.get(candidate)
+        ablations = [entries.get(component) for component in components]
+        if (
+            not isinstance(selected, dict)
+            or selected.get("role") != "candidate"
+            or any(not isinstance(entry, dict) or entry.get("role") != "ablation" for entry in ablations)
+        ):
+            raise ValueError("Component checks require candidate and ablation roles")
+
+
 def bind(plan: Plan, package, decisions, registry, project: Path):
     """Build a local receipt. Review is mandatory for every transferred mechanism."""
     passed = {item["work"]: item for item in check_decisions(package, decisions)}
@@ -84,6 +98,7 @@ def bind(plan: Plan, package, decisions, registry, project: Path):
         )
     if not any(r["role"] == "candidate" for r in entries.values()):
         raise ValueError("Declare at least one reviewed candidate")
+    _check_component_roles(plan, entries)
     definition = dict(schema=1, plan=plan.definition(), evidence=package["input_digest"], entries=entries)
     return {"pin": digest(definition), "definition": definition}
 
@@ -95,6 +110,7 @@ def verify(receipt, project: Path):
     plan = Plan(**data["plan"])
     if set(data["entries"]) != set(plan.methods):
         raise ValueError("Implementation matrix changed")
+    _check_component_roles(plan, data["entries"])
     # Many ablations share the same trainer and imported sources. Read every
     # distinct path once per verification, without caching across calls.
     expected = {}

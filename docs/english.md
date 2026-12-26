@@ -1,5 +1,9 @@
 # Paper2Trial
 
+[Ticket workflow](tickets.md) · [Example cards](../examples/tickets.json) · [Matched component checks](experiments.md#验证模块是否有效)
+
+Independent workers can claim implementation, testing and review tickets from one local SQLite file. The host supplies trusted worker identities, authorization and a measured balance above the reserve. A rejected version needs a fresh test and review. To require positive evidence for a component, set `component_checks` in the plan before running. Missing pairs prevent replication. A tie or loss on the prespecified mean holds the candidate. Inspect the reported worst change and loss count as well.
+
 ![Paper2Trial. The measured peak of 70 watts is predicted as 20 watts by a lower-error candidate.](assets/overview.svg)
 
 Paper2Trial connects a local literature index, code provenance and paired experiments. Run `paper2trial team examples/team.json --cards examples/team-replies.json --out reports/team` after installation. Open `reports/team/team.html`. In this synthetic example, mean error drops from 14.375 W to 8.75 W while the share of energy recovered at the right time falls from 85% to 30%.
