@@ -30,6 +30,8 @@ The offline demo uses synthetic records. Open `review.html` to see how a compari
 
 Use `trace-code --linked --papers reviewed.json --reuse prior/trace.json --plan-only --out plan` to preview indexed targets offline. Omit `--plan-only` to inspect up to `--limit` fresh roots. Previously pinned checks cover only unchanged targets. New associations require a new read. Review partial scans, missing projects and permissions independently. [Workflow](linked.md).
 
+For software outside GitHub, use `deposits --papers selected.json --out preview` with 1–20 indexed papers. The default preview is offline. Add `--online` and a fresh output folder to query DataCite with public title phrases and paper DOIs. Add `--inventory` to read Zenodo file metadata for matched versions. Optional `--watch` screens publication updates. Separate concept records, references, title matches and declared links. See [limitations](deposits.md) for caps and failed queries. Always verify the implementation and license before reuse.
+
 [Audit timed operations](efficiency.md#device-timing-audit) against a pinned benchmark grid. Compare serialized calls on one device separately from concurrent training wall time. Missing or overlapping rounds remain visible.
 
 [Check process isolation](isolation.md#replay-and-process-isolation) with independent serial and concurrent TRAIN replays. Detect cross-instance parameter sharing and withhold throughput comparisons when evidence disagrees.

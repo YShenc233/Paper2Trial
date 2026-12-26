@@ -211,6 +211,14 @@ def parser():
     c.add_argument("--lane", choices=["direct", "transfer", "both"], default="both")
     c.add_argument("--limit", type=int, default=20)
     output(c)
+    c = cmd("deposits", "Preview or look up registered software for 1 to 20 indexed papers")
+    c.add_argument("--papers", type=Path, required=True)
+    c.add_argument("--watch", type=Path, help="Skip papers with unresolved publication notices")
+    c.add_argument("--online", action="store_true", help="Send public title phrases and DOIs to DataCite")
+    c.add_argument(
+        "--inventory", action="store_true", help="Also read Zenodo file metadata for version DOIs"
+    )
+    output(c)
     c = cmd("trace-code", "Cross-check local papers against public GitHub projects at pinned commits")
     c.add_argument("--papers", type=Path, required=True)
     c.add_argument(
@@ -517,6 +525,18 @@ def run(a):
         from . import editions
 
         return editions.run(root / "library.sqlite3", a.prior, a.out, a.lang)
+    if mode == "deposits":
+        from . import deposits
+
+        return deposits.run(
+            root / "library.sqlite3",
+            data(a.papers),
+            a.watch,
+            a.out,
+            a.lang,
+            online=a.online,
+            files=a.inventory,
+        )
     if mode == "notices":
         from . import notices
 
