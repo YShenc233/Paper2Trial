@@ -231,10 +231,11 @@ class TicketStore:
                 )
             con.commit()
 
-    def _event(self, con, ticket: str, kind: str, role=None, worker=None, detail=None) -> None:
+    def _event(self, con, ticket: str, kind: str, role=None, worker=None, detail=None, *, at: float) -> None:
+        # Use the transaction's lease decision time, including any expiry it observes.
         con.execute(
             "INSERT INTO events(ticket_id,at,kind,role,worker,detail) VALUES(?,?,?,?,?,?)",
-            (ticket, self._clock(), kind, role, worker, json.dumps(detail or {}, sort_keys=True)),
+            (ticket, at, kind, role, worker, json.dumps(detail or {}, sort_keys=True)),
         )
 
     def register(self, cards: Iterable[dict]) -> list[str]:
@@ -284,7 +285,7 @@ class TicketStore:
                         json.dumps(card["depends_on"]), READY["execute"], now, now,
                     ),
                 )
-                self._event(con, card["id"], "registered", detail={"line": card["line"]})
+                self._event(con, card["id"], "registered", detail={"line": card["line"]}, at=now)
             con.commit()
         return ids
 
@@ -299,7 +300,7 @@ class TicketStore:
                    lease_until=NULL,updated_at=? WHERE id=?""",
                 (READY[row["lease_role"]], now, row["id"]),
             )
-            self._event(con, row["id"], "lease_expired", row["lease_role"], row["lease_worker"])
+            self._event(con, row["id"], "lease_expired", row["lease_role"], row["lease_worker"], at=now)
 
     def claim(
         self,
@@ -379,7 +380,7 @@ class TicketStore:
                 "INSERT INTO meta(key,value) VALUES('last_line',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                 (chosen_line,),
             )
-            self._event(con, chosen["id"], "claimed", role, worker, {"lease_until": until})
+            self._event(con, chosen["id"], "claimed", role, worker, {"lease_until": until}, at=now)
             claimed = con.execute("SELECT * FROM tickets WHERE id=?", (chosen["id"],)).fetchone()
             con.commit()
             result = self._public(claimed)
@@ -452,7 +453,7 @@ class TicketStore:
             self._event(
                 con, ticket_id, "completed", role, worker,
                 {"evidence": evidence, "revision": revision, "digest": digest,
-                 "target_revision": target_revision, "target_digest": target_digest},
+                 "target_revision": target_revision, "target_digest": target_digest}, at=now,
             )
             snapshot = self._public(
                 con.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
@@ -479,7 +480,7 @@ class TicketStore:
                    lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?""",
                 (READY[role], now, ticket_id),
             )
-            self._event(con, ticket_id, "released", role, worker, {"reason": reason})
+            self._event(con, ticket_id, "released", role, worker, {"reason": reason}, at=now)
             result = self._public(
                 con.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
             )
@@ -515,7 +516,7 @@ class TicketStore:
             self._event(
                 con, ticket_id, "rejected", role, worker,
                 {"reason": reason, "target_revision": target_revision,
-                 "target_digest": target_digest, "reworks": reworks, "state": state},
+                 "target_digest": target_digest, "reworks": reworks, "state": state}, at=now,
             )
             snapshot = self._public(
                 con.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
@@ -641,6 +642,48 @@ class TicketStore:
             "authorized_with_budget": allowed,
         }
 
+    def throughput(self) -> dict:
+        """Summarize a consistent snapshot without reading evidence or claiming work."""
+        from .throughput import measure
+
+        with self._connection() as con:
+            con.execute("PRAGMA query_only = ON")
+            con.execute("BEGIN")
+            events = []
+            latest = {}
+            for row in con.execute(
+                """SELECT seq, ticket_id, at, kind, role, worker,
+                          CASE WHEN kind='claimed' THEN detail END AS claim_data
+                     FROM events ORDER BY seq"""
+            ):
+                event = dict(row)
+                data = event.pop("claim_data")
+                event["lease_until"] = None if data is None else json.loads(data)["lease_until"]
+                if event["worker"] is not None:
+                    event["worker"] = event["worker"].casefold()
+                events.append(event)
+                latest[event["ticket_id"]] = event
+            states = dict(con.execute("SELECT id, state FROM tickets"))
+            now = self._clock()
+        result = measure(events, now=now)
+        if set(states) != set(latest):
+            raise ValueError("ticket and event inventories differ")
+        waiting = {role: {"count": 0, "oldest_seconds": 0.0} for role in ROLES}
+        live = set()
+        by_state = {value: role for role, value in READY.items()}
+        for ticket, last in latest.items():
+            if last["kind"] == "claimed" and last["lease_until"] > now:
+                live.add(last["worker"])
+            role = by_state.get(states[ticket])
+            if role is not None and last["kind"] in ("completed", "rejected"):
+                bucket = waiting[role]
+                bucket["count"] += 1
+                bucket["oldest_seconds"] = max(bucket["oldest_seconds"], now - last["at"])
+        result["pending_handoffs"] = waiting
+        result["active_workers"] = len(live)
+        result["blocked"] = sum(state == "blocked" for state in states.values())
+        return result
+
     def history(self, ticket_id: str) -> list[dict]:
         ticket_id = _label(ticket_id, "ticket id")
         with self._connection() as con:
@@ -696,6 +739,7 @@ def _parser() -> argparse.ArgumentParser:
     reject.add_argument("--target-revision", required=True)
     reject.add_argument("--target-digest", required=True)
     commands.add_parser("brief")
+    commands.add_parser("throughput")
     staffing = commands.add_parser("staffing")
     staffing.add_argument("--host-slots", type=int, required=True)
     staffing.add_argument("--agent-limit", type=int, required=True)
@@ -710,6 +754,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "throughput" and not args.db.is_file():
+        raise ValidationError("throughput requires an existing ticket database")
     store = TicketStore(args.db, lease_seconds=args.lease_seconds, max_reworks=args.max_reworks)
     if args.command == "register":
         payload = json.loads(args.file.read_text(encoding="utf-8"))
@@ -736,6 +782,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif args.command == "brief":
         result = store.brief()
+    elif args.command == "throughput":
+        result = store.throughput()
     elif args.command == "staffing":
         result = store.staffing(
             host_slots=args.host_slots, agent_limit=args.agent_limit, occupied=args.occupied,
