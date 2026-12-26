@@ -160,6 +160,8 @@ For simple random samples without replacement inside fixed strata, [pair_sample]
 
 [Paired interactions](interaction.md#paired-interactions) compare a change on four matched arms with seed, case and unit summaries.
 
+[Check gains at different event rates](prevalence.md#when-a-lower-loss-hides-worse-event-detection) and inspect which cases get worse on events.
+
 [Count intact windows before training](continuity.md#can-the-calendar-supply-intact-windows) and distinguish a fixed-grid shortfall from impossible disjoint quotas.
 
 [Compare short and long archive requests](spans.md#fixed-time-different-request-lengths) with common eligibility, split-safe plans and post-hoc support checks.

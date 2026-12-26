@@ -372,6 +372,9 @@ def parser():
         "--root", type=Path, help="Base for relative inventory paths, default inventory directory"
     )
     output(c)
+    c = cmd("prevalence", "Check whether a lower overall loss hides worse event errors")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("continuity", "Check whether complete windows can meet period quotas on a fixed grid")
     c.add_argument("spec", type=Path)
     output(c)
@@ -619,6 +622,14 @@ def run(a):
 
         result = build_lineage(read(a.inventory), a.root or a.inventory.parent)
         write_lineage(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
+    if mode == "prevalence":
+        from .populations import read
+        from .prevalence import assess as check_mix, export as write_mix
+
+        spec = read(a.spec)
+        result = check_mix(spec)
+        write_mix(result, a.out, a.lang, spec=spec, pin=result["pin"])
         return {**result["summary"], "pin": result["pin"]}
     if mode == "continuity":
         from .continuity import assess as check_intervals, export as write_intervals

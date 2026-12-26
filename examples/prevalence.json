@@ -1,0 +1,54 @@
+{
+  "study": "Error when faults are rare",
+  "split": "DEVELOPMENT",
+  "loss": "Brier score",
+  "event": "Fault present",
+  "range_ppm": [
+    0,
+    500000
+  ],
+  "cases": [
+    {
+      "case": "Station A east",
+      "unit": "A",
+      "background": {
+        "count": 990,
+        "reference": 0.022,
+        "candidate": 0.012
+      },
+      "event": {
+        "count": 10,
+        "reference": 0.24,
+        "candidate": 0.33
+      }
+    },
+    {
+      "case": "Station A west",
+      "unit": "A",
+      "background": {
+        "count": 750,
+        "reference": 0.02,
+        "candidate": 0.017
+      },
+      "event": {
+        "count": 50,
+        "reference": 0.2,
+        "candidate": 0.18
+      }
+    },
+    {
+      "case": "Station B",
+      "unit": "B",
+      "background": {
+        "count": 750,
+        "reference": 0.021,
+        "candidate": 0.025
+      },
+      "event": {
+        "count": 250,
+        "reference": 0.29,
+        "candidate": 0.25
+      }
+    }
+  ]
+}
