@@ -240,6 +240,36 @@ def test_reserve_before_first_worker(host, pct, reserve, age):
     assert not host.sent
 
 
+@pytest.mark.parametrize("reserve", [False, None, 1.5, -1, 101, "0"])
+def test_invalid_user_minimum_never_dispatches(host, reserve):
+    with pytest.raises(ValueError):
+        host.new(minimum_reserve=reserve)
+    assert not host.sent
+
+
+def test_user_minimum_is_scoped_to_a_single_round(host):
+    host.options.update(remaining_percent=1, reserve_percent=0)
+    live = host.new(minimum_reserve=0)
+    live.start(explicit_user_approval=True)
+    assert len(host.sent) == 3
+    host.options["remaining_percent"] = 0
+    with pytest.raises(PermissionError):
+        live.poll()
+    assert len(host.cancelled) == 3
+    host.options["remaining_percent"] = 1
+    with pytest.raises(PermissionError):
+        host.new().start(explicit_user_approval=True)
+    assert len(host.sent) == 3
+
+
+@pytest.mark.parametrize("balance,reserve", [(None, 0), (0, 0), (10, 10)])
+def test_user_override_respects_stricter_observation(host, balance, reserve):
+    host.options.update(remaining_percent=balance, reserve_percent=reserve)
+    with pytest.raises(PermissionError):
+        host.new(minimum_reserve=0).start(explicit_user_approval=True)
+    assert not host.sent
+
+
 def test_balance_can_drop_immediately(host):
     def spawn(task):
         host.options["remaining_percent"] = 25

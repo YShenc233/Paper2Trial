@@ -20,6 +20,7 @@ from typing import Callable, Iterable
 
 
 ROLES = ("execute", "test", "review")
+DEFAULT_RESERVE = 25
 SCHEMA_VERSION = 1
 READY = {"execute": "ready_execute", "test": "ready_test", "review": "ready_review"}
 ACTIVE = {"execute": "executing", "test": "testing", "review": "reviewing"}
@@ -58,6 +59,13 @@ class StaleEvidenceError(TicketError):
 
 class PermissionDenied(TicketError):
     pass
+
+
+def _above_reserve(remaining: float | None, reserve: float) -> bool:
+    """Check one request. A policy never carries over to the next call."""
+    if type(reserve) not in (int, float) or not 0 <= reserve <= 100:
+        raise BudgetError("reserve percentage must be in [0, 100]")
+    return type(remaining) in (int, float) and reserve < remaining <= 100
 
 
 def evidence_digest(revision: str, evidence: str) -> str:
@@ -309,6 +317,7 @@ class TicketStore:
         *,
         authorized: bool = False,
         remaining_percent: float | None = None,
+        reserve_percent: float = DEFAULT_RESERVE,
         ticket_id: str | None = None,
     ) -> dict | None:
         """Claim a fair next item or exactly one requested ID, without fallback."""
@@ -319,10 +328,8 @@ class TicketStore:
         worker = _label(worker, "worker")
         if authorized is not True:
             raise AuthorizationError("an explicit authorization flag is required")
-        if isinstance(remaining_percent, bool) or not isinstance(remaining_percent, (int, float)):
-            raise BudgetError("a measured remaining percentage is required")
-        if not 0 <= remaining_percent <= 100 or remaining_percent <= 25:
-            raise BudgetError("remaining percentage must be greater than 25")
+        if not _above_reserve(remaining_percent, reserve_percent):
+            raise BudgetError(f"a measured remaining percentage above {reserve_percent} is required")
         with self._connection() as con:
             con.execute("BEGIN IMMEDIATE")
             now = self._clock()
@@ -380,7 +387,10 @@ class TicketStore:
                 "INSERT INTO meta(key,value) VALUES('last_line',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                 (chosen_line,),
             )
-            self._event(con, chosen["id"], "claimed", role, worker, {"lease_until": until}, at=now)
+            self._event(
+                con, chosen["id"], "claimed", role, worker,
+                {"lease_until": until, "reserve_percent": reserve_percent}, at=now,
+            )
             claimed = con.execute("SELECT * FROM tickets WHERE id=?", (chosen["id"],)).fetchone()
             con.commit()
             result = self._public(claimed)
@@ -606,6 +616,7 @@ class TicketStore:
         team_size: int,
         authorized: bool = False,
         remaining_percent: float | None = None,
+        reserve_percent: float = DEFAULT_RESERVE,
     ) -> dict:
         """Suggest roles for free slots without starting workers or reserving tickets.
 
@@ -622,10 +633,7 @@ class TicketStore:
         host_free = max(0, host_slots - occupied)
         team_free = max(0, agent_limit - team_used)
         free = min(host_free, team_free)
-        allowed = (
-            authorized is True and type(remaining_percent) in (float, int)
-            and 25 < remaining_percent <= 100
-        )
+        allowed = _above_reserve(remaining_percent, reserve_percent) and authorized is True
         available = snapshot["claimable_by_role"]
         suggested = dict.fromkeys(ROLES, 0)
         seats = min(free, sum(available.values())) if allowed else 0
@@ -713,6 +721,8 @@ def _parser() -> argparse.ArgumentParser:
     claim.add_argument("worker")
     claim.add_argument("--authorized", action="store_true")
     claim.add_argument("--remaining-percent", type=float)
+    claim.add_argument("--reserve-percent", type=float, default=DEFAULT_RESERVE,
+                       help="User-selected stop level for this claim only (default 25)")
     claim.add_argument("--ticket-id")
     release = commands.add_parser("release")
     release.add_argument("ticket_id")
@@ -747,6 +757,8 @@ def _parser() -> argparse.ArgumentParser:
     staffing.add_argument("--team-size", type=int, required=True)
     staffing.add_argument("--authorized", action="store_true")
     staffing.add_argument("--remaining-percent", type=float)
+    staffing.add_argument("--reserve-percent", type=float, default=DEFAULT_RESERVE,
+                          help="User-selected stop level for this plan only (default 25)")
     history = commands.add_parser("history")
     history.add_argument("ticket_id")
     return parser
@@ -763,7 +775,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "claim":
         result = store.claim(
             args.role, args.worker, authorized=args.authorized,
-            remaining_percent=args.remaining_percent, ticket_id=args.ticket_id,
+            remaining_percent=args.remaining_percent, reserve_percent=args.reserve_percent,
+            ticket_id=args.ticket_id,
         )
     elif args.command == "release":
         result = store.release(
@@ -789,6 +802,7 @@ def main(argv: list[str] | None = None) -> int:
             host_slots=args.host_slots, agent_limit=args.agent_limit, occupied=args.occupied,
             team_size=args.team_size,
             authorized=args.authorized, remaining_percent=args.remaining_percent,
+            reserve_percent=args.reserve_percent,
         )
     else:
         result = store.history(args.ticket_id)

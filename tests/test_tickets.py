@@ -58,6 +58,37 @@ class TicketStoreTest(unittest.TestCase):
             digest=evidence_digest(revision, evidence),
         )
 
+    def test_low_reserve_is_explicit_scoped_and_auditable(self):
+        self.store.register([card("A"), card("B")])
+        kwargs = dict(authorized=True, remaining_percent=1)
+        with self.assertRaises(BudgetError):
+            self.store.claim("execute", "a", **kwargs)
+        self.assertEqual(self.store.claim("execute", "a", **kwargs, reserve_percent=0)["id"], "A")
+        self.assertEqual(self.store.history("A")[-1]["reserve_percent"], 0)
+        with self.assertRaises(BudgetError):
+            self.store.claim("execute", "b", **kwargs)
+        with self.assertRaises(AuthorizationError):
+            self.store.claim("execute", "b", remaining_percent=1, reserve_percent=0)
+        self.assertEqual(self.store.throughput()["claims"], 1)
+
+    def test_per_call_staffing_and_claim_agree(self):
+        self.store.register([card("A")])
+        slots = dict(host_slots=4, agent_limit=32, occupied=1, team_size=1)
+        for pct, reserve in [(0, 0), (1, 1), (None, 0), (True, 0), (100, 100), (float("nan"), 0)]:
+            args = dict(authorized=True, remaining_percent=pct, reserve_percent=reserve)
+            self.assertFalse(self.store.staffing(**slots, **args)["authorized_with_budget"])
+            with self.assertRaises(BudgetError):
+                self.store.claim("execute", "a", **args)
+        for bad in (False, -1, 101, None, float("inf"), float("nan"), "0"):
+            args = dict(authorized=True, remaining_percent=90, reserve_percent=bad)
+            with self.assertRaises(BudgetError):
+                self.store.claim("execute", "a", **args)
+            with self.assertRaises(BudgetError):
+                self.store.staffing(**slots, **args)
+        ok = dict(authorized=True, remaining_percent=0.5, reserve_percent=0)
+        self.assertEqual(self.store.staffing(**slots, **ok)["suggested"]["execute"], 1)
+        self.assertEqual(self.store.claim("execute", "a", **ok)["id"], "A")
+
     def test_target_claim_never_substitutes_or_bypasses_dependencies(self):
         self.store.register([card("A"), card("B"), card("C", depends_on=["A"])])
         args = dict(authorized=True, remaining_percent=26)
@@ -467,6 +498,13 @@ class TicketCliTest(unittest.TestCase):
             )
             self.assertEqual(returned["state"], "ready_execute")
             self.assertEqual(run("brief")["active_leases"], 0)
+            policy = ("--authorized", "--remaining-percent", "1", "--reserve-percent", "0")
+            plan = run(
+                "staffing", "--host-slots", "4", "--agent-limit", "32", "--occupied", "1",
+                "--team-size", "1", *policy,
+            )
+            self.assertEqual(plan["suggested"]["execute"], 1)
+            self.assertEqual(run("claim", "execute", "b", *policy)["id"], "A")
 
 
 if __name__ == "__main__":

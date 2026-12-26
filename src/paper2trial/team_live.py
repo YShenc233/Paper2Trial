@@ -38,7 +38,10 @@ class LiveRound:
     idempotency at the queue. Never resolve callbacks from untrusted files.
     """
 
-    def __init__(self, brief, *, observe, spawn, cancel, folder=None, project=None):
+    def __init__(self, brief, *, observe, spawn, cancel, folder=None, project=None, minimum_reserve=25):
+        if type(minimum_reserve) is not int or not 0 <= minimum_reserve <= 100:
+            raise ValueError("minimum reserve must be an integer from 0 to 100")
+        self._minimum_reserve = minimum_reserve
         if not all(callable(f) for f in (observe, spawn, cancel)):
             raise TypeError("Supply live coordinator callbacks")
         self._brief = deepcopy(brief)
@@ -85,7 +88,11 @@ class LiveRound:
             if self._state != before or self._cancel_requested:
                 raise PermissionError("Round changed during observation")
             status = queue.assess(spec)
-            if status["stop_research"] or status["reserve_percent"] < 25 or status["age_minutes"] > 5:
+            if (
+                status["stop_research"]
+                or status["reserve_percent"] < self._minimum_reserve
+                or status["age_minutes"] > 5
+            ):
                 raise PermissionError("Stop AI work. Keep already detached jobs running")
             self._valid_until = queue._time(status["observed"]) + timedelta(
                 minutes=min(5, spec["fresh_minutes"])
