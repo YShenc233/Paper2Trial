@@ -111,6 +111,23 @@ def _relative_path(value: object) -> str:
     return value
 
 
+def file_revision(root: Path, paths: Iterable[str]) -> str:
+    """Verify a ticket's local files without running them and bind their raw bytes."""
+    from ._ticket_files import _checked_snapshot
+
+    if isinstance(paths, (str, bytes)):
+        raise ValidationError("expected a list of ticket evidence paths")
+    names = [_relative_path(p) for p in paths]
+    if not 1 <= len(names) <= 20 or len(set(names)) != len(names):
+        raise ValidationError("supply one to twenty unique ticket evidence paths")
+    try:
+        return _checked_snapshot(root, names)
+    except (OSError, RuntimeError) as exc:
+        raise ValidationError("cannot read a stable evidence snapshot") from exc
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from None
+
+
 def _card(card: object) -> dict:
     if not isinstance(card, dict) or set(card) != _CARD_FIELDS:
         raise ValidationError("card fields must be: " + ", ".join(sorted(_CARD_FIELDS)))
@@ -424,6 +441,37 @@ class TicketStore:
             return
         if target_revision != row["execution_revision"] or target_digest != row["execution_digest"]:
             raise StaleEvidenceError("validation targets a superseded execution")
+
+    def complete_files(
+        self,
+        ticket_id: str,
+        role: str,
+        worker: str,
+        lease_token: str,
+        *,
+        root: Path,
+        evidence: str,
+        target_revision: str | None = None,
+        target_digest: str | None = None,
+    ) -> dict:
+        """Check only the registered files before accepting a local evidence report."""
+        _text(evidence, "evidence", 2000)
+        with self._connection() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row, _ = self._leased(con, ticket_id, role, worker, lease_token)
+            self._target(row, role, target_revision, target_digest)
+            paths = json.loads(row["evidence_paths"])
+            con.commit()
+        # Release the writer lock during IO. complete() rechecks eligibility
+        # and the lease inside its own transaction after we inspect the files.
+        revision = file_revision(root, paths)
+        if role != "execute" and revision != target_revision:
+            raise StaleEvidenceError("evidence files changed after execution")
+        return self.complete(
+            ticket_id, role, worker, lease_token, evidence=evidence,
+            revision=revision, digest=evidence_digest(revision, evidence),
+            target_revision=target_revision, target_digest=target_digest,
+        )
 
     def complete(
         self,
@@ -740,6 +788,15 @@ def _parser() -> argparse.ArgumentParser:
     complete.add_argument("--digest", required=True)
     complete.add_argument("--target-revision")
     complete.add_argument("--target-digest")
+    local = commands.add_parser("complete-files", help="Check and bind the ticket's local files")
+    local.add_argument("ticket_id")
+    local.add_argument("role", choices=ROLES)
+    local.add_argument("worker")
+    local.add_argument("lease_token")
+    local.add_argument("--root", type=Path, required=True)
+    local.add_argument("--evidence", required=True)
+    local.add_argument("--target-revision")
+    local.add_argument("--target-digest")
     reject = commands.add_parser("reject")
     reject.add_argument("ticket_id")
     reject.add_argument("role", choices=("test", "review"))
@@ -781,6 +838,12 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "release":
         result = store.release(
             args.ticket_id, args.role, args.worker, args.lease_token, reason=args.reason,
+        )
+    elif args.command == "complete-files":
+        result = store.complete_files(
+            args.ticket_id, args.role, args.worker, args.lease_token,
+            root=args.root, evidence=args.evidence,
+            target_revision=args.target_revision, target_digest=args.target_digest,
         )
     elif args.command == "complete":
         result = store.complete(

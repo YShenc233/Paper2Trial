@@ -212,6 +212,46 @@ Remove-Item Env:PYTHONDONTWRITEBYTECODE
 
 取证按层展开。先读 `brief()` 的状态摘要，再看票卡的问题、交付物和狭证据路径，然后核对主指标、关键代价和固定分母。只在冲突、数值无法重算或需要判断实现语义时，再打开必要的原文或实现片段。这一顺序也适用于 team 的教授、导师和审稿人三重评议。三人先独立回答，协调者再汇总，一致同意也不替代原量重算。
 
+## 把检查落到实际文件
+
+假设执行者交了一份计算程序和一份结果表。程序缺一个右括号，或者表里同名字段写了两次。使用 `complete-files`，执行者可以在本次租约内修正这些问题。检查未通过时不会把工作交给测试者。三人都应在自己的工作开始前、交接前确认文件版本，发现变化先退回。不要为了交票把文件改回旧样子。
+
+**本机共享目录适用。** 协调者给出固定根目录和卡片的 `evidence_paths`。只放本项目小文件，运行中日志、模型权重、第三方下载和凭据都留在外面。宿主可以用下面的接口代替手写版本号。这里的 `lease` 来自本次 `claim`，`note` 是本人完成的核验和局限。
+
+```python
+from paper2trial.tickets import file_revision
+
+
+def finish_local(store, lease, project, note):
+    target = {}
+    if lease["role"] != "execute":
+        target = {
+            "target_revision": lease["execution_revision"],
+            "target_digest": lease["execution_digest"],
+        }
+    return store.complete_files(
+        lease["id"], lease["role"], lease["worker"], lease["lease_token"],
+        root=project, evidence=note, **target
+    )
+
+
+def ready_to_inspect(project, lease):
+    return file_revision(project, lease["evidence_paths"]) == lease["execution_revision"]
+```
+
+测试或评审先调用 `ready_to_inspect`。执行者还没有提交版本，不用这一步。命令行同样支持 `python -m paper2trial.tickets --db tickets.sqlite complete-files --help`。只给自己的租约和获准的目录。避免把令牌写进共享日志。
+
+| 在什么环节检查 | 规则 |
+| --- | --- |
+| 路径 | 只读卡上的 1–20 个相对路径。拒绝目录、链接、空文件。单文件上限 8 MiB，合计 32 MiB |
+| Python | 在当前解释器内编译 `.py` 和 `.pyi`，不执行文件或导入其中声明的依赖，不落地字节码 |
+| 结构化记录 | UTF-8 JSON 或逐行 JSON。拒绝重复键、非有限数、空记录，允许单个末尾换行 |
+| 说明及其他文件 | `.md`、`.txt` 检查 UTF-8 和非空文本。其他后缀只核对非空字节和版本 |
+| 版本 | 按相对路径排序，对每个 `[路径, 原始字节的 SHA-256]` 依次用 Python 默认分隔符、`ensure_ascii=False` 的 JSON 编码为 UTF-8，串联再取 SHA-256。仅换行不同也有新版本 |
+| 角色 | 文件检查前后分别核验本人租约。测试与审查同时绑定执行版本和执行回报摘要，任一不一致都不能交票 |
+
+请在可信、写入已结束的本机目录使用。文件属性复核只能发现部分并发变化，不提供原子快照。此工具不隔离外部代码，不验证结果真实性、依赖安装或科学结论。常规 `complete` 仍支持独立版本库的证据。若团队希望所有工单都检查本机文件，应在宿主统一调用 `complete_files`。
+
 ## 三种角色的短提示词
 
 教授可用下面的模板。
