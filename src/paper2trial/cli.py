@@ -370,7 +370,9 @@ def parser():
     output(c)
     c = cmd("quota-feasibility", "Check whether priorities can shift slots before seeing outcomes")
     c.add_argument("plan", type=Path)
-    c.add_argument("--gain-span", type=float, help="Assumed upper bound on the within-stratum range of gains")
+    c.add_argument(
+        "--gain-span", type=float, help="Assumed upper bound on the within-stratum range of gains"
+    )
     output(c)
     c = cmd("quota-score", "Replay a frozen policy against same-budget random assignment")
     c.add_argument("plan", type=Path)
@@ -419,6 +421,13 @@ def parser():
     c = cmd("reserve", "Separate active fits from contingent stages and exclude broken dependencies")
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
+    output(c)
+    c = cmd("choice-lock", "Commit one choice per unit without loading validation losses")
+    c.add_argument("policy", type=Path)
+    c = cmd("choice", "Check the cost of wrong choices over paired validation periods")
+    c.add_argument("policy", type=Path)
+    c.add_argument("outcomes", type=Path)
+    c.add_argument("--pin", required=True, help="Policy fingerprint recorded before evaluation")
     output(c)
     c = cmd("composition", "Bound paired MAE gains at fixed group prevalence and unit weights")
     c.add_argument("spec", type=Path)
@@ -759,6 +768,21 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode in ("choice-lock", "choice"):
+        from .choice import analyze as audit_choices, lock as lock_choices
+        from .populations import read
+
+        policy = read(a.policy)
+        summary = lock_choices(policy)
+        if mode == "choice-lock":
+            return summary
+        if a.pin != summary["policy_pin"]:
+            raise ValueError("Policy commitment mismatch")
+        from .choice_report import export as write_choices
+
+        outcome = audit_choices(policy, read(a.outcomes), pin=a.pin)
+        write_choices(outcome, a.out, a.lang)
+        return dict(summary, common=len(outcome["common_units"]), pin=outcome["pin"])
     if mode == "composition":
         from .composition import analyze as analyze_composition
         from .composition_report import export as write_composition

@@ -1,0 +1,66 @@
+{
+  "split": "valid",
+  "metric": "absolute error",
+  "methods": [
+    "small",
+    "wide"
+  ],
+  "periods": [
+    "early",
+    "later"
+  ],
+  "rows": [
+    {
+      "unit": "A",
+      "losses": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    {
+      "unit": "B",
+      "losses": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    {
+      "unit": "C",
+      "losses": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ]
+    },
+    {
+      "unit": "D",
+      "losses": [
+        [
+          1,
+          9
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    }
+  ]
+}

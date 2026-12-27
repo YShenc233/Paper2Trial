@@ -1,5 +1,7 @@
 # 来源、借鉴和选型
 
+[逐期选择代价检查](choice.md)参考了 [FFORMA](https://robjhyndman.com/papers/fforma.pdf) 对序列预测方法的选择与组合，以及 [Arbitrage of Forecasting Experts](https://web.cs.dal.ca/~ltorgo/publication/2019_ctpss19/2019_CTPSS19.pdf) 对时间顺序下专家表现的评估。工具直接核算既定选择的损失，没有引入这些项目的源码、训练器或模型。
+
 [固定各类开机总量的排名检查](composition.md)使用[最优传输](https://arxiv.org/abs/1803.00567)中固定边际的基本约束。[按评价目标区分比例与代价的研究](https://proceedings.neurips.cc/paper_files/paper/2025/file/10c456d2160517581a234dfde15a7505-Paper-Conference.pdf)提示了报告两种变化的重要性。这里独立实现按组转移和最小持平预算，没有引入论文代码或求解器依赖。
 
 [固定预算下的两组计划](quota-contrast.md)借鉴了[多种干预的 Qini 曲线研究](https://doi.org/10.1080/10618600.2024.2418820)对预算和分配收益的区分。这里直接比较同一批可配对验证记录上的两种名额分配，额外给出缺失收益的范围。公式与实现独立编写，没有运行原论文的估计器。

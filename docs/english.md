@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Can the same choice accuracy hide a reversal?** [Record the policy first](choice.md), then audit multiple validation periods. In the example, three of four choices are correct both times. Average gain moves from −1 to +0.75 when the cost of one error falls. The report also checks common units, deletion sensitivity and random reassignment within groups.
+
 **Could the same overall prevalence support the opposite ranking?** Run `paper2trial composition examples/composition.json --out reports/mix`. In the [two-unit worked example](composition.md), the candidate leads by 0.95 W. Equalizing activity within the group reduces the lead to 0.25 W. Swapping the two rates puts the control ahead by 0.45 W. Conditional errors and group totals stay fixed. The JSON includes exact fractions for the smallest reallocation that achieves a tie. This is a sensitivity check on paired summaries.
 
 **Can a better ranking change the allocation at all?** After `quota-plan`, run `paper2trial quota-feasibility reports/early/plan.json --out reports/room`. The [five-machine example](quota-feasibility.md) moves one third of an expected slot. The current eligibility rules allow at most five sixths. Ties and missing priorities are shown separately. No later outcomes are required.

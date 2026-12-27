@@ -1,0 +1,33 @@
+{
+  "metric": "absolute error",
+  "methods": [
+    "small",
+    "wide"
+  ],
+  "periods": [
+    "early",
+    "later"
+  ],
+  "units": [
+    {
+      "unit": "A",
+      "group": "shared",
+      "pick": "small"
+    },
+    {
+      "unit": "B",
+      "group": "shared",
+      "pick": "small"
+    },
+    {
+      "unit": "C",
+      "group": "shared",
+      "pick": "wide"
+    },
+    {
+      "unit": "D",
+      "group": "shared",
+      "pick": "wide"
+    }
+  ]
+}
