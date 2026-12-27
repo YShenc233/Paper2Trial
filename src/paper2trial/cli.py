@@ -420,6 +420,9 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
     output(c)
+    c = cmd("composition", "Bound paired MAE gains at fixed group prevalence and unit weights")
+    c.add_argument("spec", type=Path)
+    output(c)
     c = cmd("matching", "Audit eligible opportunities in uniformly random TRAIN pairings")
     c.add_argument("spec", type=Path)
     output(c)
@@ -756,6 +759,14 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode == "composition":
+        from .composition import analyze as analyze_composition
+        from .composition_report import export as write_composition
+        from .populations import read
+
+        outcome = analyze_composition(read(a.spec))
+        write_composition(outcome, a.out, a.lang)
+        return {k: v for k, v in outcome.items() if k not in ("rows", "bounds")}
     if mode == "matching":
         from .matching import analyze as matching, export as write_matching
         from .populations import read

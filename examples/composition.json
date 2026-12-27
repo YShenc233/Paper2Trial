@@ -1,0 +1,42 @@
+{
+  "candidate": "Pulse",
+  "control": "Level",
+  "rows": [
+    {
+      "unit": "U1",
+      "group": "M",
+      "count": 10,
+      "active": 7,
+      "control": [
+        1,
+        5
+      ],
+      "candidate": [
+        2,
+        2
+      ]
+    },
+    {
+      "unit": "U2",
+      "group": "M",
+      "count": 10,
+      "active": 3,
+      "control": [
+        3,
+        1
+      ],
+      "candidate": [
+        2,
+        3
+      ]
+    }
+  ],
+  "budgets": [
+    0,
+    0.025,
+    0.1,
+    0.125,
+    0.15,
+    1
+  ]
+}

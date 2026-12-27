@@ -10,14 +10,19 @@ import os
 from pathlib import Path
 import re
 import time
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
+if TYPE_CHECKING:
+    import requests
 
 
 def client() -> requests.Session:
+    # Reading or exporting a local report never needs the network stack.
+    import requests
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+
     session = requests.Session()
     session.headers.update({"User-Agent": f"Paper2Trial/{__version__} (bibliographic research)"})
     retries = Retry(
