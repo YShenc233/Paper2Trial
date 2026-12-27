@@ -368,6 +368,10 @@ def parser():
     c = cmd("quota-plan", "Freeze per-stratum priorities before seeing outcomes")
     c.add_argument("spec", type=Path)
     output(c)
+    c = cmd("quota-feasibility", "Check whether priorities can shift slots before seeing outcomes")
+    c.add_argument("plan", type=Path)
+    c.add_argument("--gain-span", type=float, help="Assumed upper bound on the within-stratum range of gains")
+    output(c)
     c = cmd("quota-score", "Replay a frozen policy against same-budget random assignment")
     c.add_argument("plan", type=Path)
     c.add_argument("panel", type=Path)
@@ -654,6 +658,13 @@ def run(a):
         plan = freeze(read(a.spec))
         save_plan(plan, a.out)
         return {"pin": plan["pin"], "units": len(plan["rates"])}
+    if mode == "quota-feasibility":
+        from .populations import read
+        from .quota_feasibility import assess, export
+
+        result = assess(read(a.plan), gain_span=a.gain_span)
+        export(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
     if mode == "quota-score":
         from .populations import read
         from .quota_replay import evaluate, export

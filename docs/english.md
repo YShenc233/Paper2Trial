@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Can a better ranking change the allocation at all?** After `quota-plan`, run `paper2trial quota-feasibility reports/early/plan.json --out reports/room`. The [five-machine example](quota-feasibility.md) moves one third of an expected slot. The current eligibility rules allow at most five sixths. Ties and missing priorities are shown separately. No later outcomes are required.
+
 **Could a missing result reverse the ranking?** Freeze the two designs in `examples/quota-design.json` and `examples/quota-wait.json` with `quota-plan` in `reports/priority` and `reports/wait`. Then run `paper2trial quota-contrast reports/priority/plan.json reports/wait/plan.json examples/quota-contrast.json --bound 2 --out reports/contrast`. The [five-machine example](quota-contrast.md) favors plan 2 on the four observed pairs. An absolute gain of 1.25 on the remaining machine can produce a tie. With a bound of 2 the full mean gain ranges from −0.4333 to +0.1. Omit the bound to report unknown effects without guessing. Both plans share the same validation rows, support and regional quotas.
 
 **Can one group decide which model wins?** Run `paper2trial cost-window examples/cost-window.json --out reports/first-comparison`. The [four-machine example](cost-window.md) favors the candidate for every relative cost from zero up to three, excluding three. Remove machine B and the mean gain becomes −1/3 at every weight. Check the original ratio, individual gains and omission ranges before drawing a conclusion. This diagnostic holds validation predictions fixed.
