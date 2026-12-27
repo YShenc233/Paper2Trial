@@ -375,6 +375,12 @@ def parser():
         "--count", action="store_true", help="Enumerate at most 500,000 allocations for up to 128 units"
     )
     output(c)
+    c = cmd("quota-contrast", "Compare two allocation plans under the same quotas and missing outcomes")
+    c.add_argument("first", type=Path)
+    c.add_argument("second", type=Path)
+    c.add_argument("panel", type=Path)
+    c.add_argument("--bound", type=float, help="Maximum absolute gain per missing pair in metric units")
+    output(c)
     c = cmd("allocation", "Bound paired gains at every group coverage level")
     c.add_argument("spec", type=Path)
     c.add_argument("--count", action="store_true", help="Count exact wins and ties for up to 30 groups")
@@ -653,6 +659,14 @@ def run(a):
         from .quota_replay import evaluate, export
 
         result = evaluate(read(a.plan), read(a.panel), count=a.count)
+        export(result, a.out, a.lang)
+        return {**result["summary"], "pin": result["pin"]}
+    if mode == "quota-contrast":
+        from .populations import read
+        from .quota_contrast import compare
+        from .quota_report import export
+
+        result = compare(read(a.first), read(a.second), read(a.panel), bound=a.bound)
         export(result, a.out, a.lang)
         return {**result["summary"], "pin": result["pin"]}
     if mode == "allocation":

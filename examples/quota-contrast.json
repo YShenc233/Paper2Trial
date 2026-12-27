@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "split": "valid",
+  "rows": [
+    {
+      "id": "unit-1",
+      "base": 5,
+      "extended": 7,
+      "base_support": "1ac3a34a2466291a5f8c15256b09941c670994926fecd9f47a410d06dfe52ec8",
+      "extended_support": "1ac3a34a2466291a5f8c15256b09941c670994926fecd9f47a410d06dfe52ec8"
+    },
+    {
+      "id": "unit-2",
+      "base": 8,
+      "extended": 2,
+      "base_support": "ebdb435c86cf4f2f411bd6db95cf19af7f03213713f71228256bc7a79bdff7ac",
+      "extended_support": "ebdb435c86cf4f2f411bd6db95cf19af7f03213713f71228256bc7a79bdff7ac"
+    },
+    {
+      "id": "unit-3",
+      "base": null,
+      "extended": null,
+      "base_support": null,
+      "extended_support": null
+    },
+    {
+      "id": "unit-4",
+      "base": 3,
+      "extended": 2,
+      "base_support": "1cfce471b173c8f8375ff0a2cf0aa0a2986854c771236d088728049d685c81f5",
+      "extended_support": "1cfce471b173c8f8375ff0a2cf0aa0a2986854c771236d088728049d685c81f5"
+    },
+    {
+      "id": "unit-5",
+      "base": 4,
+      "extended": 4,
+      "base_support": "03e9fd7e2ba002b4df40741d24ac28e9da75dc0fcc76c7107509748d97db6b12",
+      "extended_support": "03e9fd7e2ba002b4df40741d24ac28e9da75dc0fcc76c7107509748d97db6b12"
+    }
+  ],
+  "first_pin": "f90fc08173cebd0c1d97e6cd3c5f1a07ee7477ec217418ea532edfb7b2e2d2b9",
+  "second_pin": "b5f38b4cb81f44bcfc59c2384edab721ba4cad13729937e6bdcac9000457bfad"
+}
