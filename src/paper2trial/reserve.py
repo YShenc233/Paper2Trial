@@ -123,8 +123,40 @@ def _validate_stage(stage: Any, index: int, workers: int) -> dict[str, Any]:
     }
 
 
+def _storage(raw: Any, *, future: bool, expired: bool, accepted: list[int],
+             reserve: list[int], goal: int) -> dict[str, Any]:
+    """Conservative credit at the observation, independent of chain inventory."""
+    keys = {"free_bytes", "continue_bytes", "start_bytes"}
+    if not isinstance(raw, dict) or set(raw) != keys:
+        raise ValueError("storage must contain free_bytes, continue_bytes and start_bytes")
+    cap = 2**63 - 1
+    within = _integer(raw["continue_bytes"], "continue_bytes", 0, cap)
+    admit = _integer(raw["start_bytes"], "start_bytes", within, cap)
+    free = raw["free_bytes"]
+    if free is not None:
+        free = _integer(free, "free_bytes", 0, cap)
+    can_continue = can_start = None
+    credit = [0, 0, 0]
+    if future:
+        status = "future"
+    elif expired:
+        status = "stale"
+    elif free is None:
+        status = "unknown"
+    else:
+        can_continue, can_start = free >= within, free >= admit
+        status = "clear" if can_start else "limited" if can_continue else "paused"
+        if can_continue:
+            credit = list(reserve if can_start else accepted)
+    return dict(
+        free_bytes=free, continue_bytes=within, start_bytes=admit,
+        status=status, can_continue=can_continue, can_start=can_start,
+        credited_seconds=credit, shortfall_seconds=max(0, goal - credit[0]),
+    )
+
+
 def _validate(spec: Any) -> tuple[dict[str, Any], datetime]:
-    if not isinstance(spec, dict) or set(spec) != _SPEC_KEYS:
+    if not isinstance(spec, dict) or set(spec) not in (_SPEC_KEYS, _SPEC_KEYS | {"storage"}):
         raise ValueError("spec must contain exactly the required fields")
     observed_time = _observed(spec["observed"])
     fresh = _integer(spec["fresh_seconds"], "fresh_seconds", 1, 86_400)
@@ -218,7 +250,7 @@ def assess_reserve(spec: dict[str, Any], *, now: datetime | None = None, replay:
 
     accepted_seconds = [max(0, value - age) for value in accepted_raw]
     reserve_seconds = [max(0, value - age) for value in reserve_raw]
-    return {
+    result = {
         "replay": replay,
         "age_seconds": age,
         "accepted_fits": accepted_fits,
@@ -235,3 +267,9 @@ def assess_reserve(spec: dict[str, Any], *, now: datetime | None = None, replay:
         "observed": checked["observed"],
         "goal_seconds": checked["goal_seconds"],
     }
+    if "storage" in spec:
+        result["storage"] = _storage(
+            spec["storage"], future=future, expired=expired, accepted=accepted_seconds,
+            reserve=reserve_seconds, goal=checked["goal_seconds"],
+        )
+    return result

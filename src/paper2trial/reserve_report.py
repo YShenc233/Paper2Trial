@@ -117,6 +117,27 @@ def export(report, folder: Path, lang="en"):
         "表内各批用时来自观测瞬间。合计只扣一次经过的时间。缺证据的批次连同后续全部排除。估时无法保证不停机。请另行核对额度和权限。",
         "Stage times refer to observation time. Totals subtract elapsed time once. A broken link excludes its suffix. Estimates do not guarantee uptime. Check budget and permissions separately.",
     )
+    if "storage" in report:
+        storage = report["storage"]
+        labels_by_status = tr(
+            dict(clear="容量达标", limited="仅可续当前批", paused="暂停补新",
+                 unknown="容量未知", future="时间在未来", stale="快照过期"),
+            dict(clear="Both thresholds met", limited="Current stage only",
+                 paused="Dispatch paused", unknown="Capacity unknown",
+                 future="Future timestamp", stale="Expired observation"),
+        )
+        status = labels_by_status[storage["status"]]
+        credited = hours(storage["credited_seconds"])
+        stats[-1] = (tr("计入容量限制后快情形缺口 · 秒", "Storage-adjusted fast shortfall · seconds"),
+                     storage["shortfall_seconds"])
+        note = tr(
+            f"{status}。按观测时容量可计入 {credited} 小时。",
+            f"{status}. Storage-adjusted work at observation was {credited} h. ",
+        ) + note
+        footer = tr(
+            "表内保留原清单。容量不足或无法核实时，已启动的工作仍可能继续，等待时间未知。",
+            "Rows retain the original inventory. Existing jobs can still run during a pause. The wait is unknown. ",
+        ) + footer
     page = table_page(
         tr("训练储备核验", "Training reserve"), note, stats, labels, rows, footer=footer, lang=lang
     )
