@@ -1,0 +1,24 @@
+{
+  "period_s": 60,
+  "methods": [
+    "Alternating",
+    "Steady"
+  ],
+  "block_ticks": [
+    1,
+    2,
+    4
+  ],
+  "segments": [
+    {
+      "unit": "Studio",
+      "start": 0,
+      "count": 4
+    },
+    {
+      "unit": "Workshop",
+      "start": 7,
+      "count": 4
+    }
+  ]
+}

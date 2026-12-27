@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Does better minute-level accuracy imply a better energy total?** [Audit paired errors at nested time scales](energy-scale.md). In the two-site example a 3 W advantage reverses after four minutes. Inspect individual and aggregate rankings, cancellation and retained partial blocks.
+
 **Can two losses of 9 hide a training cost?** [Cross the training and validation inputs](replay.md). In a synthetic two-site example training on replay adds one unit of loss. Validation on replay hides that increase. The audit checks frozen model and input traces, the cost of each change and local ranking reversals.
 
 **Can the same choice accuracy hide a reversal?** [Record the policy first](choice.md), then audit multiple validation periods. In the example, three of four choices are correct both times. Average gain moves from −1 to +0.75 when the cost of one error falls. The report also checks common units, deletion sensitivity and random reassignment within groups.

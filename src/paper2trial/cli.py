@@ -422,6 +422,13 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
     output(c)
+    c = cmd("energy-lock", "Commit the time support and nested energy blocks")
+    c.add_argument("policy", type=Path)
+    c = cmd("energy-scale", "Compare paired power errors before and after time integration")
+    c.add_argument("policy", type=Path)
+    c.add_argument("observations", type=Path)
+    c.add_argument("--pin", required=True, help="Expected energy policy fingerprint")
+    output(c)
     c = cmd("replay-lock", "Commit the loss, units and seeds for a crossed validation audit")
     c.add_argument("policy", type=Path)
     c = cmd("replay-audit", "Separate the effect of replay at training and evaluation")
@@ -775,6 +782,19 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode in ("energy-lock", "energy-scale"):
+        from . import energy_scale
+        from .populations import read
+
+        policy = read(a.policy)
+        committed = energy_scale.lock(policy)
+        if mode == "energy-lock":
+            return committed
+        if a.pin != committed["policy_pin"]:
+            raise ValueError("Unexpected energy policy pin")
+        outcome = energy_scale.analyze(policy, read(a.observations), pin=a.pin)
+        energy_scale.export(outcome, a.out, a.lang)
+        return dict(pin=outcome["pin"], **outcome["summary"])
     if mode in ("replay-lock", "replay-audit"):
         from .populations import read
         from .replay_audit import analyze as replay_audit, lock as replay_lock
