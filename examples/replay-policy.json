@@ -1,0 +1,10 @@
+{
+  "metric": "MAE",
+  "units": [
+    "site-A",
+    "site-B"
+  ],
+  "seeds": [
+    1
+  ]
+}

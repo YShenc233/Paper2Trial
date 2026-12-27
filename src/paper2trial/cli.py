@@ -422,6 +422,13 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
     output(c)
+    c = cmd("replay-lock", "Commit the loss, units and seeds for a crossed validation audit")
+    c.add_argument("policy", type=Path)
+    c = cmd("replay-audit", "Separate the effect of replay at training and evaluation")
+    c.add_argument("policy", type=Path)
+    c.add_argument("observations", type=Path)
+    c.add_argument("--pin", required=True, help="Expected replay policy fingerprint")
+    output(c)
     c = cmd("choice-lock", "Commit one choice per unit without loading validation losses")
     c.add_argument("policy", type=Path)
     c = cmd("choice", "Check the cost of wrong choices over paired validation periods")
@@ -768,6 +775,20 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode in ("replay-lock", "replay-audit"):
+        from .populations import read
+        from .replay_audit import analyze as replay_audit, lock as replay_lock
+        from .replay_report import export as export_replay
+
+        policy = read(a.policy)
+        committed = replay_lock(policy)
+        if mode == "replay-lock":
+            return committed
+        if a.pin != committed["policy_pin"]:
+            raise ValueError("Unexpected policy pin")
+        outcome = replay_audit(policy, read(a.observations), pin=a.pin)
+        export_replay(outcome, a.out, a.lang)
+        return dict(pin=outcome["pin"], **outcome["summary"])
     if mode in ("choice-lock", "choice"):
         from .choice import analyze as audit_choices, lock as lock_choices
         from .populations import read

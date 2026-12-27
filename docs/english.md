@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Can two losses of 9 hide a training cost?** [Cross the training and validation inputs](replay.md). In a synthetic two-site example training on replay adds one unit of loss. Validation on replay hides that increase. The audit checks frozen model and input traces, the cost of each change and local ranking reversals.
+
 **Can the same choice accuracy hide a reversal?** [Record the policy first](choice.md), then audit multiple validation periods. In the example, three of four choices are correct both times. Average gain moves from −1 to +0.75 when the cost of one error falls. The report also checks common units, deletion sensitivity and random reassignment within groups.
 
 **Could the same overall prevalence support the opposite ranking?** Run `paper2trial composition examples/composition.json --out reports/mix`. In the [two-unit worked example](composition.md), the candidate leads by 0.95 W. Equalizing activity within the group reduces the lead to 0.25 W. Swapping the two rates puts the control ahead by 0.45 W. Conditional errors and group totals stay fixed. The JSON includes exact fractions for the smallest reallocation that achieves a tie. This is a sensitivity check on paired summaries.
