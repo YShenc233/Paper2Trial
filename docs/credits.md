@@ -1,5 +1,7 @@
 # 来源、借鉴和选型
 
+[功率区间与缺测检查](reading-audits.md)参考了[设备状态阈值研究](https://doi.org/10.1007/s11227-023-05149-8)中对标签构造的讨论。区间边界由用户指定，示例使用合成数值。缺失真值的配对误差范围由三角不等式直接推导。两项检查均独立编写，未引入第三方训练代码或数据。
+
 [逐期选择代价检查](choice.md)参考了 [FFORMA](https://robjhyndman.com/papers/fforma.pdf) 对序列预测方法的选择与组合，以及 [Arbitrage of Forecasting Experts](https://web.cs.dal.ca/~ltorgo/publication/2019_ctpss19/2019_CTPSS19.pdf) 对时间顺序下专家表现的评估。工具直接核算既定选择的损失，没有引入这些项目的源码、训练器或模型。
 
 [固定各类开机总量的排名检查](composition.md)使用[最优传输](https://arxiv.org/abs/1803.00567)中固定边际的基本约束。[按评价目标区分比例与代价的研究](https://proceedings.neurips.cc/paper_files/paper/2025/file/10c456d2160517581a234dfde15a7505-Paper-Conference.pdf)提示了报告两种变化的重要性。这里独立实现按组转移和最小持平预算，没有引入论文代码或求解器依赖。

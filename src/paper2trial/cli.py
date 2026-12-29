@@ -422,6 +422,20 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
     output(c)
+    c = cmd("gap-lock", "Commit two forecasts and their tick coordinates")
+    c.add_argument("policy", type=Path)
+    c = cmd("gap-bound", "Bound paired MAE gain when reference readings are missing")
+    c.add_argument("policy", type=Path)
+    c.add_argument("observations", type=Path)
+    c.add_argument("--pin", required=True, help="Expected forecast policy fingerprint")
+    output(c)
+    c = cmd("label-lock", "Commit a power band and a fixed reporting clock")
+    c.add_argument("policy", type=Path)
+    c = cmd("label-scale", "Compare within-block readings and block-average labels")
+    c.add_argument("policy", type=Path)
+    c.add_argument("observations", type=Path)
+    c.add_argument("--pin", required=True, help="Expected label policy fingerprint")
+    output(c)
     c = cmd("energy-lock", "Commit the time support and nested energy blocks")
     c.add_argument("policy", type=Path)
     c = cmd("energy-scale", "Compare paired power errors before and after time integration")
@@ -782,6 +796,32 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode in ("gap-lock", "gap-bound"):
+        from . import gap_bounds
+        from .populations import read
+
+        policy = read(a.policy)
+        committed = gap_bounds.lock(policy)
+        if mode == "gap-lock":
+            return committed
+        if a.pin != committed["policy_pin"]:
+            raise ValueError("Unexpected forecast policy pin")
+        outcome = gap_bounds.analyze(policy, read(a.observations), pin=a.pin)
+        gap_bounds.export(outcome, a.out, a.lang)
+        return dict(pin=outcome["pin"], **outcome["summary"])
+    if mode in ("label-lock", "label-scale"):
+        from . import label_scale
+        from .populations import read
+
+        policy = read(a.policy)
+        committed = label_scale.lock(policy)
+        if mode == "label-lock":
+            return committed
+        if a.pin != committed["policy_pin"]:
+            raise ValueError("Unexpected label policy pin")
+        outcome = label_scale.analyze(policy, read(a.observations), pin=a.pin)
+        label_scale.export(outcome, a.out, a.lang)
+        return dict(pin=outcome["pin"], **outcome["summary"])
     if mode in ("energy-lock", "energy-scale"):
         from . import energy_scale
         from .populations import read

@@ -1,0 +1,9 @@
+{
+  "partition": "valid",
+  "segments": [
+    {"unit": "A", "start": 0,  "target_w": [0]},
+    {"unit": "A", "start": 5,  "target_w": [0]},
+    {"unit": "A", "start": 10, "target_w": [0, null]},
+    {"unit": "B", "start": 2,  "target_w": [0, null]}
+  ]
+}

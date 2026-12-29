@@ -1,0 +1,11 @@
+{
+  "partition": "valid",
+  "period_s": 60,
+  "methods": ["old", "candidate"],
+  "segments": [
+    {"unit": "A", "start": 0,  "first_w": [3],    "second_w": [0]},
+    {"unit": "A", "start": 5,  "first_w": [3],    "second_w": [0]},
+    {"unit": "A", "start": 10, "first_w": [3, 0], "second_w": [0, 1]},
+    {"unit": "B", "start": 2,  "first_w": [2, 5], "second_w": [0, 0]}
+  ]
+}

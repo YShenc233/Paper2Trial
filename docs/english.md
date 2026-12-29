@@ -1,5 +1,7 @@
 # Paper2Trial
 
+**Can a missing reading reverse the winner?** [Check interval labels and missing observations](reading-audits.md). Inspect coverage and label flips, bound paired MAE gains on fixed forecasts and find the shortest outage that could erase a site's lead.
+
 **Does better minute-level accuracy imply a better energy total?** [Audit paired errors at nested time scales](energy-scale.md). In the two-site example a 3 W advantage reverses after four minutes. Inspect individual and aggregate rankings, cancellation and retained partial blocks.
 
 **Can two losses of 9 hide a training cost?** [Cross the training and validation inputs](replay.md). In a synthetic two-site example training on replay adds one unit of loss. Validation on replay hides that increase. The audit checks frozen model and input traces, the cost of each change and local ranking reversals.

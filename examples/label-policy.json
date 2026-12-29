@@ -1,0 +1,9 @@
+{
+  "period_s": 10,
+  "block_ticks": 4,
+  "band_w": [40, 120],
+  "segments": [
+    {"unit": "A", "start": 0, "count": 21},
+    {"unit": "B", "start": 8, "count": 4}
+  ]
+}
