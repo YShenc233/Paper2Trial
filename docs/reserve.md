@@ -1,6 +1,6 @@
 # 卡上还有多少可以独立运行的实验？
 
-[队列与额度](queue.md) · [任务票](tickets.md) · [可运行示例](../examples/reserve.json) · [English](#english)
+[多机汇总](fleet.md) · [队列与额度](queue.md) · [任务票](tickets.md) · [可运行示例](../examples/reserve.json) · [English](#english)
 
 例如，当前批次还剩 6 次拟合，下一批 4 次需要前一批成功才能开始。若后台排队凭证失效，研究者需要知道还有 6 次可以继续跑，以及哪 4 次需要复核。把两批都算作运行中会推迟准备下一轮的时间。
 

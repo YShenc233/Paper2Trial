@@ -1,0 +1,124 @@
+{
+  "pools": [
+    {
+      "id": "alpha",
+      "resources": [
+        "card0"
+      ],
+      "oldest_heartbeat_seconds": 5,
+      "tickets": {
+        "train": [
+          "alpha01",
+          "alpha02"
+        ],
+        "compare": [
+          "alpha03"
+        ]
+      },
+      "chain": {
+        "observed": "2030-01-02T03:04:05Z",
+        "fresh_seconds": 300,
+        "goal_seconds": 259200,
+        "workers": 2,
+        "anchor": null,
+        "storage": {
+          "free_bytes": 10737418240,
+          "continue_bytes": 4294967296,
+          "start_bytes": 8589934592
+        },
+        "stages": [
+          {
+            "id": "train",
+            "protocol": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "previous": null,
+            "state": "running",
+            "lease": true,
+            "workers_busy": 2,
+            "groups": 2,
+            "fits": 6,
+            "seconds": [
+              36000,
+              43200,
+              54000
+            ]
+          },
+          {
+            "id": "compare",
+            "protocol": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "state": "waiting",
+            "lease": true,
+            "workers_busy": 0,
+            "groups": 1,
+            "fits": 4,
+            "seconds": [
+              252000,
+              280800,
+              306000
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "beta",
+      "resources": [
+        "card1"
+      ],
+      "oldest_heartbeat_seconds": 5,
+      "tickets": {
+        "train": [
+          "beta01",
+          "beta02"
+        ],
+        "compare": [
+          "beta03"
+        ]
+      },
+      "chain": {
+        "observed": "2030-01-02T03:04:05Z",
+        "fresh_seconds": 300,
+        "goal_seconds": 259200,
+        "workers": 2,
+        "anchor": null,
+        "storage": {
+          "free_bytes": 10737418240,
+          "continue_bytes": 4294967296,
+          "start_bytes": 8589934592
+        },
+        "stages": [
+          {
+            "id": "train",
+            "protocol": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "previous": null,
+            "state": "running",
+            "lease": true,
+            "workers_busy": 2,
+            "groups": 2,
+            "fits": 6,
+            "seconds": [
+              36000,
+              43200,
+              54000
+            ]
+          },
+          {
+            "id": "compare",
+            "protocol": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "previous": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "state": "waiting",
+            "lease": true,
+            "workers_busy": 0,
+            "groups": 1,
+            "fits": 4,
+            "seconds": [
+              216000,
+              244800,
+              270000
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

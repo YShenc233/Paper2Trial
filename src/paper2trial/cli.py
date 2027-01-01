@@ -422,6 +422,10 @@ def parser():
     c.add_argument("spec", type=Path)
     c.add_argument("--replay", action="store_true", help="Reconstruct coverage at observation time")
     output(c)
+    c = cmd("fleet", "Estimate the first and last parallel queues to finish")
+    c.add_argument("spec", type=Path)
+    c.add_argument("--replay", action="store_true", help="Align all pools at the latest observation")
+    output(c)
     c = cmd("gap-lock", "Commit two forecasts and their tick coordinates")
     c.add_argument("policy", type=Path)
     c = cmd("gap-bound", "Bound paired MAE gain when reference readings are missing")
@@ -796,6 +800,14 @@ def run(a):
         outcome = summarize(read(a.spec), replay=a.replay)
         write_reserve(outcome, a.out, a.lang)
         return {k: v for k, v in outcome.items() if k != "stages"}
+    if mode == "fleet":
+        from .fleet import assess_fleet
+        from .fleet_report import export as write_fleet
+        from .populations import read
+
+        result = assess_fleet(read(a.spec), replay=a.replay)
+        write_fleet(result, a.out, a.lang)
+        return {key: value for key, value in result.items() if key != "pools"}
     if mode in ("gap-lock", "gap-bound"):
         from . import gap_bounds
         from .populations import read

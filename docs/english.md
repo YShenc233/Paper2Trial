@@ -40,6 +40,8 @@ Run `paper2trial changes examples/changes-earlier.json examples/changes-later.js
 
 Paper2Trial helps a researcher decide **what to read, what to implement and which result deserves replication**. It combines a searchable bibliography, versioned evidence for candidate repositories, an offline topic model and a validation-only experiment ledger.
 
+**Running more than one machine?** [Check parallel queues](fleet.md#english) for duplicate work and missing heartbeats. A 70-hour queue running alongside an 80-hour queue still leaves a two-hour shortfall for a three-day absence.
+
 If a later training stage depends on an earlier one, [audit the remaining reserve](reserve.md#english). Separate confirmed work from later stages that still require successful handoff. A failed or unverified stage removes its entire suffix from the estimate.
 
 ## Quick start
